@@ -65,9 +65,21 @@
   /* lock sequence: shimmer sweep → other digits fade → band turns green + digits pop */
   .wheel::after{content:"";position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;border-radius:12px;z-index:2;pointer-events:none;
     background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;background-position:150% 0;opacity:0}
-  .picker.locking .wheel::after{opacity:1;animation:shine .55s ease-in-out 2}
+  .picker.locking .wheel::after{opacity:1;animation:shine .45s ease-in-out 3}
   @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
-  .picker.locking .band{animation:glow .55s ease-in-out 2}
+  .picker.locking .band{animation:glow .45s ease-in-out 3}
+  /* lock icons flash over every digit while the digits shimmer, then fly off and the digits pop back */
+  .locks{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;padding:0 2px;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
+  .locks span{width:52px;display:grid;place-items:center;opacity:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+  .picker.locking .locks span{animation:lockIn 1.05s cubic-bezier(.3,1.4,.5,1) calc(var(--i)*90ms) both}
+  @keyframes lockIn{0%{opacity:0;transform:scale(.3) translateY(8px)}22%{opacity:1;transform:scale(1.3)}34%{transform:scale(.95)}46%{transform:scale(1)}
+    62%{transform:scale(1.15)}76%{transform:scale(1)}100%{opacity:1;transform:scale(1)}}
+  .picker.locking .d.on{animation:digShim 1.4s ease-in-out calc(var(--i)*90ms) both}
+  @keyframes digShim{0%{opacity:1;filter:blur(0)}18%{opacity:.22;filter:blur(2px)}45%{opacity:.45}70%{opacity:.22}100%{opacity:.3;filter:blur(2px)}}
+  .picker.reveal .locks span{animation:lockOut .32s ease-in calc(var(--i)*60ms) both}
+  @keyframes lockOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.7) translateY(-10px)}}
+  .picker.reveal.locked .d.on{animation:digBack .5s cubic-bezier(.3,1.6,.5,1) calc(140ms + var(--i)*60ms) both}
+  @keyframes digBack{0%{opacity:0;transform:scale(.5);filter:blur(3px)}60%{opacity:1;transform:scale(1.22);filter:blur(0)}100%{opacity:1;transform:scale(1)}}
   @keyframes glow{50%{box-shadow:0 0 0 4px rgba(18,138,94,.25),0 0 24px rgba(18,138,94,.35)}}
   .col .d{transition:color .15s,opacity .35s,transform .35s}
   .picker.locking .d:not(.on){opacity:.15}
@@ -381,6 +393,7 @@
     <div class="label" id="pLabel"></div>
     <div class="wheel" id="wheel">
       <div class="band"><i style="left:55px"></i><i style="left:109px"></i><i style="left:163px"></i><i style="left:217px"></i></div>
+      <div class="locks"><span style="--i:0"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:1"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:2"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:3"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:4"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span></div>
     </div>
   </div>
 
@@ -542,6 +555,7 @@ function show(i){
   document.getElementById('hNow').textContent=fmt(h.now);
   document.getElementById('hStars').innerHTML=`${h.stars}<span>★</span>`;
   const locked = calls[i]!==null;
+  document.getElementById('picker').classList.remove('reveal','locking');
   document.getElementById('picker').classList.toggle('locked',locked);
   document.getElementById('pLabel').textContent = locked ? `Your call for ${targetLabel}` : `What will the price be on ${targetLabel}?`;
   // default guess: near today's price, slightly perturbed
@@ -576,7 +590,7 @@ let lastLockClick=0, lockTimers=[];
 function skipToLast(){
   lockTimers.forEach(clearTimeout); lockTimers=[];
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
-  b.classList.remove('busy'); p.classList.remove('locking','locked');
+  b.classList.remove('busy'); p.classList.remove('locking','locked','reveal');
   const last=HOTELS.length-1;
   calls=HOTELS.map((h,i)=> i<last ? Math.round(h.now*(0.97+Math.random()*0.08)) : null);
   busy=false; toast('Test mode: skipped to last hotel'); go(last);
@@ -594,12 +608,12 @@ document.getElementById('lockBtn').onclick=()=>{
   p.classList.add('locking');              // shimmer sweeps across the price
   lockTimers.push(setTimeout(()=>{
     calls[current]=v;
-    p.classList.remove('locking'); p.classList.add('locked');   // other digits vanish, band goes green, digits pop
+    p.classList.remove('locking'); p.classList.add('locked','reveal');   // locks fly off, band goes green, digits pop back
     document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
     b.classList.remove('busy'); updateBtn(); renderStrip();
     const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
-    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1100));
-  },1150));
+    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1300));
+  },1450));
 };
 
 // countdown to midnight
