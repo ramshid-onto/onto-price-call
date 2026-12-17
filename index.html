@@ -218,7 +218,15 @@
   .rhome>*{opacity:0;transform:translateY(28px)}
   .rhome.show>*{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.2s + var(--k)*.08s)}
   .rhome h1{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:32px;padding:0 16px}
-  .rtabs{display:flex;align-items:center;justify-content:space-between;margin:42px 20px 12px}
+  .rtabs{display:flex;align-items:center;justify-content:space-between;margin:24px 20px 12px}
+  .rban{margin:16px 20px 0;background:#0F8A63;border-radius:24px;padding:20px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;overflow:hidden}
+  .rban .tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700}
+  .rban .tag i{width:6px;height:6px;border-radius:50%;background:#FFC93C;animation:pulse 1.4s infinite}
+  .rban h2{font-size:26px;font-weight:800;line-height:30px;letter-spacing:-.02em;margin-top:6px;white-space:nowrap}
+  .rban button{margin-top:10px;border:0;background:#fff;color:#0F8A63;border-radius:999px;padding:8px 16px;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:transform .1s}
+  .rban button:active{transform:scale(.96)}
+  .rban .ph{position:relative;width:92px;height:90px;flex:none}
+  .rban .ph img{position:absolute;width:41.6px;height:41.6px;border:1.6px solid #fff;border-radius:9px;object-fit:cover;background:#D9D9D9}
   .rtabs .tb{display:flex;gap:16px}
   .rtabs button{border:0;background:none;padding:0;font:800 18px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em;color:var(--ink);opacity:.3;cursor:pointer;transition:opacity .2s}
   .rtabs button.on{opacity:1;cursor:default}
@@ -325,6 +333,10 @@
   </div>
   <div class="rhome" id="rhome">
     <h1 style="--k:0">Price calls</h1>
+    <div class="rban" style="--k:1">
+      <div><span class="tag"><i></i>Results are in</span><h2 id="rBanDate"></h2><button id="rReveal">Reveal results →</button></div>
+      <div class="ph" id="rBanPh"></div>
+    </div>
     <div class="rtabs" style="--k:1">
       <div class="tb"><button id="tabToday" class="on">Today</button><button id="tabYest">Yesterday</button></div>
       <a id="rSeeAll">See all</a>
@@ -675,6 +687,13 @@ const dm = d => d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 // yesterday: two calls locked, two missed (fixed so the demo is stable)
 const YEST = HOTELS.map((h,i)=>({now:Math.round(h.now*[1.0065,1.0106,1.0042,1.0065][i]/10)*10, call:[null,42773,14329,null][i]}));
 let rTab='today';
+// results banner: calls made 7 days ago are now revealed
+(()=>{ const d=new Date(now); d.setDate(now.getDate()-7);
+  document.getElementById('rBanDate').textContent=`${dm(d)} calls`;
+  const POS=[[0,12,8],[37,0,-6],[16,43,-4],[46,43,6]];
+  document.getElementById('rBanPh').innerHTML=HOTELS.map((h,i)=>`<img src="${h.img}" alt="" style="left:${POS[i][0]}px;top:${POS[i][1]}px;transform:rotate(${POS[i][2]}deg);z-index:${i}" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('');
+  document.getElementById('rReveal').onclick=()=>toast('Results reveal — coming next');
+})();
 function openReturnHome(tab){
   if(busy) return;
   rTab=tab||'today'; renderReturnHome(false);
