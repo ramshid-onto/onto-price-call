@@ -909,7 +909,12 @@ function renderAllCalls(animate){
   document.getElementById('aSub').textContent=`${PAST.length} days played`;
   document.querySelectorAll('#aList .ac').forEach(el=>el.onclick=()=>{
     const n=+el.dataset.n;
-    if(n===0){ rTab='today'; renderReturnHome(true); allc.classList.remove('show'); }
+    if(n===0){
+      // today: jump straight to price entry on the first hotel not yet called; if all are called, show today's call detail
+      const miss=calls.findIndex(c=>c===null);
+      if(miss===-1) openDetail(0,calls,0);
+      else { allc.classList.remove('show'); backToGame(miss); }
+    }
     else if(n===1) openDetail(0,YEST.map(y=>y.call),1);
     else if(n===7){ buildResult(); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show'); }
     else if(n>7) toast('Older results — coming soon');
