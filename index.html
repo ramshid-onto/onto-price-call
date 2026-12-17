@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today's calls — Hotel price game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F8F8F6; --ink:#111827; --muted:#6B7280; --line:#E5E7EB;
+    --green:#128A5E; --green-dark:#0E6F4B; --red:#D92D20; --tile:#111827;
+    --row:52px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#E9E9E4;color:var(--ink);
+       display:flex;align-items:center;justify-content:center;-webkit-font-smoothing:antialiased}
+  .phone{width:393px;height:853px;background:var(--bg);position:relative;overflow:hidden;
+         border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 10px #1b1b1b;display:flex;flex-direction:column}
+  @media (max-width:430px){ body{background:var(--bg)} .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none} }
+
+  /* header */
+  .header{display:flex;align-items:center;gap:16px;padding:56px 16px 0}
+  .icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer}
+  .title h1{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:32px}
+  .title p{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* hotel card */
+  .card{margin:20px 16px 0;height:250px;border-radius:20px;overflow:hidden;position:relative;
+        background:linear-gradient(135deg,#9aa3ad,#5b6470);box-shadow:0 6px 18px rgba(17,24,39,.12)}
+  .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .35s}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:70px;background:linear-gradient(rgba(0,0,0,.35),transparent);z-index:1}
+  .card::after{content:"";position:absolute;inset:auto 0 0 0;height:160px;background:linear-gradient(transparent,rgba(0,0,0,.72));z-index:1}
+  .stars{position:absolute;top:16px;left:16px;z-index:2;background:rgba(255,255,255,.92);border-radius:8px;
+         padding:4px 9px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:2px}
+  .stars span{font-size:9px;margin-top:-6px}
+  .info{position:absolute;left:16px;right:16px;bottom:16px;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;color:#fff}
+  .info h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .info .loc{font-size:14px;opacity:.85;margin-top:4px}
+  .now{background:rgba(255,255,255,.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+       border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:6px 10px;text-align:right}
+  .now small{display:block;font-size:12px;opacity:.85}
+  .now b{font-size:15px;font-weight:700}
+
+  /* wheel box */
+  .picker{margin:28px 40px 0;border:1px solid var(--line);border-radius:18px;background:#fff;height:211px;position:relative;padding-top:12px}
+  .picker .label{text-align:center;font-size:13px;color:#8A8F98;font-weight:500}
+  .wheel{position:relative;margin:10px auto 0;width:270px;height:calc(var(--row)*3);display:flex;justify-content:space-between;padding:0 2px}
+  .band{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;background:var(--tile);border-radius:12px;z-index:0}
+  .band i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.12)}
+  .col{position:relative;z-index:1;width:52px;height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;
+       -webkit-mask-image:linear-gradient(transparent 0,#000 30%,#000 70%,transparent 100%);
+               mask-image:linear-gradient(transparent 0,#000 30%,#000 70%,transparent 100%);cursor:grab;touch-action:pan-y}
+  .col::-webkit-scrollbar{display:none}
+  .col.drag{cursor:grabbing;scroll-snap-type:none}
+  .col .pad{height:var(--row)}
+  .col .d{height:var(--row);display:grid;place-items:center;scroll-snap-align:center;font-size:40px;font-weight:800;
+          color:#C9CDD3;user-select:none;transition:color .15s}
+  .col .d.on{color:#fff}
+  .picker.locked .col,.picker.locking .col{pointer-events:none}
+  .band{transition:background .35s}
+  .picker.locked .band{background:var(--green)}
+
+  /* lock sequence: shimmer sweep → other digits fade → band turns green + digits pop */
+  .wheel::after{content:"";position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;border-radius:12px;z-index:2;pointer-events:none;
+    background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;background-position:150% 0;opacity:0}
+  .picker.locking .wheel::after{opacity:1;animation:shine .55s ease-in-out 2}
+  @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
+  .picker.locking .band{animation:glow .55s ease-in-out 2}
+  @keyframes glow{50%{box-shadow:0 0 0 4px rgba(18,138,94,.25),0 0 24px rgba(18,138,94,.35)}}
+  .col .d{transition:color .15s,opacity .35s,transform .35s}
+  .picker.locking .d:not(.on){opacity:.15}
+  .picker.locked .d:not(.on){opacity:0;transform:scale(.8)}
+  .picker.locked .d.on{animation:pop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*70ms) both}
+  @keyframes pop{40%{transform:scale(1.18)}}
+  .picker .label{transition:color .3s}
+  .picker.locked .label{color:var(--green);font-weight:600}
+  .btn.busy{cursor:wait;background:linear-gradient(100deg,var(--green) 30%,#3FBF8E 50%,var(--green) 70%);background-size:300% 100%;animation:shine 1.1s linear infinite}
+
+  /* page change: content lifts out, next hotel rises in */
+  #stage{display:flex;flex-direction:column}
+  #stage.out>*{transition:transform .28s ease-in,opacity .28s ease-in;transform:translateY(-32px);opacity:0}
+  #stage.in>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+  #stage.in>*:nth-child(2){animation-delay:.07s}
+  #stage.in>*:nth-child(3){animation-delay:.14s}
+  @keyframes rise{from{transform:translateY(56px);opacity:0}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  /* cta */
+  .cta{margin:10px 40px 0;text-align:center}
+  .countdown{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--red);height:31px}
+  .countdown .dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
+  .countdown b{font-weight:700;font-variant-numeric:tabular-nums}
+  @keyframes pulse{50%{opacity:.3}}
+  .btn{width:100%;height:46px;border:0;border-radius:14px;background:var(--green);color:#fff;font:600 16px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:transform .1s,background .2s}
+  .btn:active{transform:scale(.98)}
+  .btn:hover{background:var(--green-dark)}
+  .btn.done{background:#E7F4EE;color:var(--green);cursor:default}
+
+  /* strip */
+  .strip{margin-top:auto;border-top:1px solid var(--line);padding:12px 0 28px;display:flex;justify-content:center;gap:12px}
+  .thumb{width:68px;height:68px;border-radius:14px;overflow:hidden;position:relative;background:#EEF0F4;cursor:pointer;border:2px solid transparent;transition:border-color .2s}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb.current{border-color:var(--green)}
+  .thumb.upcoming{cursor:default}
+  .thumb .dim{position:absolute;inset:0;background:rgba(55,60,70,.55);display:none}
+  .thumb .lock{position:absolute;left:20px;top:20px;width:28px;height:28px;border-radius:50%;background:#fff;display:none;place-items:center}
+  .thumb.locked .dim{display:block}
+  .thumb.locked .lock{display:grid}
+
+  /* toast + summary */
+  .toast{position:absolute;left:50%;bottom:120px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;
+         padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;transition:.25s;pointer-events:none;white-space:nowrap;z-index:5}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast{z-index:30}
+
+  /* ── Done screen (green) ── */
+  .done{position:absolute;inset:0;background:var(--green);z-index:10;color:#fff;overflow:hidden;
+        transform:translateY(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .done.show{transform:none}
+  .tile-img{width:100%;height:100%;object-fit:cover;display:block;background:#0c6b49}
+
+  /* phase 1: orbiting collage */
+  .orbit{position:absolute;left:50%;top:243px;width:0;height:0}
+  .tile{position:absolute;width:104px;height:104px}
+  .tile .in{width:100%;height:100%;border-radius:16px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.18);transform:scale(0)}
+  .done.show .tile .in{animation:popin .45s cubic-bezier(.3,1.5,.5,1) calc(.35s + var(--k)*.08s) both}
+  @keyframes popin{from{transform:scale(0) rotate(-12deg)}to{transform:none}}
+  .orbit.spin{animation:spin 1.2s cubic-bezier(.65,0,.35,1)}
+  .orbit.spin .tile{animation:spin 1.2s cubic-bezier(.65,0,.35,1) reverse}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .big{position:absolute;left:0;right:0;top:489px;text-align:center;font-size:32px;font-weight:800;letter-spacing:-.02em;
+       opacity:0;transform:translateY(16px);transition:opacity .4s .55s,transform .5s .55s cubic-bezier(.2,.8,.2,1)}
+  .done.show .big{opacity:1;transform:none}
+  .done.p2 .big{opacity:0;transform:translateY(-24px);transition:opacity .25s,transform .3s}
+
+  /* flying thumbnails between phases */
+  .fly{position:absolute;z-index:3;border-radius:16px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.18);
+       transition:left .65s cubic-bezier(.6,0,.2,1),top .65s cubic-bezier(.6,0,.2,1),width .65s cubic-bezier(.6,0,.2,1),height .65s cubic-bezier(.6,0,.2,1),border-radius .65s,box-shadow .65s}
+
+  /* phase 2: calls list */
+  .list{position:absolute;left:16px;right:16px;top:72px}
+  .list h1{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:42px}
+  .list .sub{font-size:15px;line-height:22px;opacity:.85;margin:8px 0 28px;max-width:240px}
+  .list>*:not(.rows),.row{opacity:0;transform:translateY(40px)}
+  .done.p2 .list>*:not(.rows),.done.p2 .row{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--k,0)*.07s)}
+  .row{display:flex;gap:12px;align-items:center;background:#fff;color:var(--ink);border-radius:18px;padding:10px;margin-bottom:10px;height:76px}
+  .row .ph{width:56px;height:56px;border-radius:12px;overflow:hidden;flex:none;visibility:hidden}
+  .row.landed .ph{visibility:visible}
+  .row .n{flex:1;min-width:0}
+  .row .n b{font-size:16px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .n span{font-size:13px;color:var(--muted)}
+  .row .g{text-align:right}
+  .row .g small{display:block;font-size:11px;color:var(--muted)}
+  .row .g b{font-size:20px;font-weight:800;color:var(--green);letter-spacing:-.01em}
+  .btn.light{position:absolute;left:32px;right:32px;bottom:24px;width:auto;background:#F8F8F6;color:var(--ink);
+             opacity:0;transform:translateY(20px);transition:opacity .4s .7s,transform .5s .7s}
+  .btn.light:hover{background:#fff}
+  .done.show .btn.light{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="header">
+    <button class="icon-btn" aria-label="Back" onclick="toast('Back — not wired in this prototype')">
+      <svg width="20" height="20" viewBox="0 0 256 256"><path d="M160 208 80 128l80-80" fill="none" stroke="#111827" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="title"><h1>Today's calls</h1><p id="today"></p></div>
+  </div>
+
+  <main id="stage">
+  <div class="card">
+    <img id="hImg" alt="">
+    <div class="stars" id="hStars">5<span>★</span></div>
+    <div class="info">
+      <div><h2 id="hName"></h2><div class="loc" id="hLoc"></div></div>
+      <div class="now"><small>Today</small><b id="hNow"></b></div>
+    </div>
+  </div>
+
+  <div class="picker" id="picker">
+    <div class="label" id="pLabel"></div>
+    <div class="wheel" id="wheel">
+      <div class="band"><i style="left:55px"></i><i style="left:109px"></i><i style="left:163px"></i><i style="left:217px"></i></div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="countdown"><span class="dot"></span>Only <b id="cd">04:32:10</b> left</div>
+    <button class="btn" id="lockBtn">Lock this hotel</button>
+  </div>
+  </main>
+
+  <div class="strip" id="strip"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="done" id="done">
+    <div class="orbit" id="orbit"></div>
+    <div class="big">All prices locked!</div>
+    <div class="list">
+      <h1>All calls locked</h1>
+      <p class="sub" id="doneSub"></p>
+      <div class="rows" id="doneRows"></div>
+    </div>
+    <button class="btn light" id="continueBtn">Continue</button>
+  </div>
+</div>
+
+<script>
+const U = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=70`;
+const HOTELS = [
+  {name:'Taj Exotica', loc:'Benaulim, Goa', stars:5, now:18400, img:'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D'},
+  {name:'The Oberoi Udaivilas', loc:'Udaipur, Rajasthan', stars:5, now:42600, img:'https://plus.unsplash.com/premium_photo-1675745329954-9639d3b74bbf?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D'},
+  {name:'ITC Grand Chola', loc:'Guindy, Chennai', stars:5, now:14200, img:'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=900&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D'},
+  {name:'The Leela Palace', loc:'Old Airport Rd, Bengaluru', stars:5, now:16800, img:U('photo-1618773928121-c32242e63f39')},
+];
+const FALLBACK = U('photo-1520250497591-112f2f40a3f4');
+const fmt = n => '₹' + n.toLocaleString('en-IN');
+
+let current = 0;
+let calls = HOTELS.map(()=>null);
+
+// dates
+const now = new Date();
+const target = new Date(now); target.setDate(now.getDate()+7);
+const dfmt = d => d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+document.getElementById('today').textContent = dfmt(now).replace(/^(\w+) /,'$1, ');
+const targetLabel = target.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+
+// wheel
+const wheel = document.getElementById('wheel');
+const cols = [];
+for(let c=0;c<5;c++){
+  const col = document.createElement('div'); col.className='col'; col.style.setProperty('--i',c);
+  col.innerHTML = '<div class="pad"></div>' + [...Array(10)].map((_,i)=>`<div class="d" data-v="${i}">${i}</div>`).join('') + '<div class="pad"></div>';
+  wheel.appendChild(col); cols.push(col);
+  col.addEventListener('scroll', ()=>{ highlight(col); updateBtn(); }, {passive:true});
+  col.querySelectorAll('.d').forEach(d=>d.addEventListener('click',()=>{ if(!col.dataset.moved) setDigit(col,+d.dataset.v,true); }));
+  // mouse drag for desktop
+  let y0, s0, down=false;
+  col.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse')return; down=true; y0=e.clientY; s0=col.scrollTop; col.dataset.moved=''; col.classList.add('drag'); col.setPointerCapture(e.pointerId); });
+  col.addEventListener('pointermove',e=>{ if(!down)return; const dy=e.clientY-y0; if(Math.abs(dy)>3) col.dataset.moved='1'; col.scrollTop=s0-dy; });
+  col.addEventListener('pointerup',()=>{ if(!down)return; down=false; col.classList.remove('drag'); setDigit(col,getDigit(col),true); setTimeout(()=>col.dataset.moved='',0); });
+}
+const ROW = 52;
+const getDigit = col => Math.max(0,Math.min(9,Math.round(col.scrollTop/ROW)));
+function setDigit(col,v,smooth){ col.scrollTo({top:v*ROW,behavior:smooth?'smooth':'auto'}); }
+function highlight(col){ const v=getDigit(col); col.querySelectorAll('.d').forEach(d=>d.classList.toggle('on',+d.dataset.v===v)); }
+const wheelValue = () => +cols.map(getDigit).join('');
+function setWheel(n,smooth){ String(n).padStart(5,'0').slice(-5).split('').forEach((d,i)=>setDigit(cols[i],+d,smooth)); cols.forEach(highlight); }
+
+// strip
+const strip = document.getElementById('strip');
+HOTELS.forEach((h,i)=>{
+  const t=document.createElement('div'); t.className='thumb';
+  t.innerHTML=`<img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'"><div class="dim"></div>
+    <div class="lock"><svg width="16" height="16" viewBox="0 0 256 256"><rect x="40" y="88" width="176" height="128" rx="8" fill="none" stroke="#128A5E" stroke-width="16"/><path d="M88 88V56a40 40 0 0 1 80 0v32" fill="none" stroke="#128A5E" stroke-width="16"/></svg></div>`;
+  t.onclick=()=>{ if(busy) return; if(i===current) return; if(calls[i]!==null) go(i); else toast('Lock the current hotel first'); };
+  strip.appendChild(t);
+});
+
+function show(i){
+  current=i; const h=HOTELS[i];
+  const img=document.getElementById('hImg');
+  img.style.opacity=0;
+  img.onload=()=>img.style.opacity=1;
+  img.onerror=()=>{ img.onerror=null; img.src=FALLBACK; };
+  img.src=h.img;
+  document.getElementById('hName').textContent=h.name;
+  document.getElementById('hLoc').textContent=h.loc;
+  document.getElementById('hNow').textContent=fmt(h.now);
+  document.getElementById('hStars').innerHTML=`${h.stars}<span>★</span>`;
+  const locked = calls[i]!==null;
+  document.getElementById('picker').classList.toggle('locked',locked);
+  document.getElementById('pLabel').textContent = locked ? `Your call for ${targetLabel}` : `Lock your call for ${targetLabel}`;
+  // default guess: near today's price, slightly perturbed
+  setWheel(locked ? calls[i] : h.now + Math.round((Math.random()-.5)*400), false);
+  renderStrip(); updateBtn();
+}
+function renderStrip(){
+  [...strip.children].forEach((t,i)=>{
+    t.className='thumb ' + (calls[i]!==null ? 'locked seen' : i===current ? 'current' : 'upcoming');
+    if(i===current && calls[i]!==null) t.style.borderColor='var(--green)'; else t.style.borderColor='';
+  });
+}
+let busy=false;
+const stage=document.getElementById('stage');
+function go(i){
+  busy=true;
+  stage.classList.remove('in'); stage.classList.add('out');
+  setTimeout(()=>{
+    show(i);
+    stage.classList.remove('out'); void stage.offsetWidth; stage.classList.add('in');
+    setTimeout(()=>{ stage.classList.remove('in'); busy=false; },750);
+  },300);
+}
+function updateBtn(){
+  const b=document.getElementById('lockBtn');
+  if(busy && b.classList.contains('busy')) return;
+  if(calls[current]!==null){ b.textContent=`Locked at ${fmt(calls[current])} ✓`; b.classList.add('done'); }
+  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('done'); }
+}
+// Test shortcut: double-click "Lock" on the first hotel → skip to the last hotel with dummy calls filled in
+let lastLockClick=0, lockTimers=[];
+function skipToLast(){
+  lockTimers.forEach(clearTimeout); lockTimers=[];
+  const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
+  b.classList.remove('busy'); p.classList.remove('locking','locked');
+  const last=HOTELS.length-1;
+  calls=HOTELS.map((h,i)=> i<last ? Math.round(h.now*(0.97+Math.random()*0.08)) : null);
+  busy=false; toast('Test mode: skipped to last hotel'); go(last);
+}
+document.getElementById('lockBtn').onclick=()=>{
+  const t=Date.now(), dbl=t-lastLockClick<400; lastLockClick=t;
+  if(dbl && current===0){ skipToLast(); return; }
+  if(busy || calls[current]!==null) return;
+  const v=wheelValue();
+  if(v<500){ toast('That seems a bit low 👀'); return; }
+  busy=true;
+  const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
+  setWheel(v,false);                       // snap columns exactly onto the chosen digits
+  b.textContent='Locking your call…'; b.classList.add('busy');
+  p.classList.add('locking');              // shimmer sweeps across the price
+  lockTimers.push(setTimeout(()=>{
+    calls[current]=v;
+    p.classList.remove('locking'); p.classList.add('locked');   // other digits vanish, band goes green, digits pop
+    document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
+    b.classList.remove('busy'); updateBtn(); renderStrip();
+    toast(`Call locked for ${HOTELS[current].name}`);
+    const next=calls.findIndex(c=>c===null);
+    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1100));
+  },1150));
+};
+
+// countdown to midnight
+function tick(){
+  const n=new Date(), m=new Date(n); m.setHours(24,0,0,0);
+  let s=Math.max(0,Math.floor((m-n)/1000));
+  const p=x=>String(x).padStart(2,'0');
+  document.getElementById('cd').textContent=`${p(Math.floor(s/3600))}:${p(Math.floor(s%3600/60))}:${p(s%60)}`;
+}
+setInterval(tick,1000); tick();
+
+let tt; function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1600); }
+
+// ── Done screen: orbit collage → calls list ──
+// tile offsets from the collage centre, from the Figma frame (hotel index → position, z-order)
+const TILES=[{dx:-78,dy:-8,z:1},{dx:21,dy:-64,z:4},{dx:-31,dy:64,z:3},{dx:85,dy:12,z:2}];
+const done=document.getElementById('done'), orbit=document.getElementById('orbit');
+const imgTag = h => `<img class="tile-img" src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`;
+let doneTimers=[];
+function openSummary(){
+  const fullDate = target.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+  document.getElementById('doneSub').textContent=`Prices reveal on ${fullDate}. We'll tell you how close you got.`;
+  orbit.innerHTML=HOTELS.map((h,i)=>{const t=TILES[i];
+    return `<div class="tile" style="left:${t.dx-52}px;top:${t.dy-52}px;z-index:${t.z};--k:${i}"><div class="in">${imgTag(h)}</div></div>`}).join('');
+  document.getElementById('doneRows').innerHTML=HOTELS.map((h,i)=>`<div class="row" style="--k:${i+2}">
+      <div class="ph">${imgTag(h)}</div>
+      <div class="n"><b>${h.name}</b><span>Today ${fmt(h.now)}</span></div>
+      <div class="g"><small>Your call</small><b>${fmt(calls[i])}</b></div></div>`).join('');
+  document.querySelector('.list h1').style.setProperty('--k',0);
+  document.querySelector('.list .sub').style.setProperty('--k',1);
+  document.getElementById('toast').classList.remove('show');
+  orbit.style.display=''; done.classList.remove('p2');
+  void done.offsetWidth; done.classList.add('show');
+  // 1) tiles pop in, 2) whole collage rotates once (~1.2s), 3) tiles fly into the list
+  doneTimers.push(setTimeout(()=>orbit.classList.add('spin'),850));
+  doneTimers.push(setTimeout(()=>{ orbit.classList.remove('spin'); toList(); },850+1200+250));
+}
+function toList(){
+  const P=done.getBoundingClientRect();
+  const from=[...orbit.querySelectorAll('.tile')].map(t=>t.getBoundingClientRect());
+  done.classList.add('p2');
+  const rows=[...document.querySelectorAll('#doneRows .row')];
+  const flies=from.map((r,i)=>{
+    const f=document.createElement('div'); f.className='fly'; f.innerHTML=imgTag(HOTELS[i]);
+    Object.assign(f.style,{left:r.left-P.left+'px',top:r.top-P.top+'px',width:r.width+'px',height:r.height+'px',zIndex:3+TILES[i].z});
+    done.appendChild(f); return f;
+  });
+  orbit.style.display='none';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    flies.forEach((f,i)=>{
+      // target = row photo's final spot (row is still offset by its rise transform, so use layout position)
+      const ph=rows[i].querySelector('.ph'), r=ph.getBoundingClientRect(), shift=new DOMMatrix(getComputedStyle(rows[i]).transform).m42;
+      f.style.transitionDelay=(i*0.06)+'s';
+      Object.assign(f.style,{left:r.left-P.left+'px',top:r.top-P.top-shift+'px',width:'56px',height:'56px',borderRadius:'12px',boxShadow:'none'});
+      const land=()=>{ rows[i].classList.add('landed'); f.remove(); };
+      f.addEventListener('transitionend',e=>{ if(e.propertyName==='top') land(); });
+      doneTimers.push(setTimeout(land,1200));   // fallback (e.g. reduced motion)
+    });
+  }));
+}
+function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; done.classList.remove('show','p2'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
+function reset(){ calls=HOTELS.map(()=>null); closeSummary(); show(0); }
+document.getElementById('continueBtn').onclick=()=>{ toast('Game homepage — coming next. Restarting demo…'); setTimeout(reset,1200); };
+
+show(0);
+</script>
+</body>
+</html>
