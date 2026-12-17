@@ -264,7 +264,29 @@
   .rhome.show{transform:none}
   .rhome>*{opacity:0;transform:translateY(28px)}
   .rhome.show>*{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.2s + var(--k)*.08s)}
-  .rhome h1{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:32px;padding:0 16px}
+  .rhome h1{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:32px}
+  .rhead{display:flex;justify-content:space-between;align-items:center;padding:0 20px 0 16px}
+  .rhead a{font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;padding:6px 0 6px 12px}
+
+  /* ── FAQ ── */
+  .faq{position:absolute;inset:0;background:#FAFAF9;z-index:23;display:flex;flex-direction:column;padding-top:48px;
+       transform:translateX(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .faq.show{transform:none}
+  .faq .dtop{padding:0 16px 12px}
+  .flist{flex:1;min-height:0;overflow-y:auto;padding:8px 20px 28px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+  .flist::-webkit-scrollbar{display:none}
+  .fq{flex:none;background:#fff;border:.8px solid rgba(0,0,0,.12);border-radius:18px;overflow:hidden;
+      box-shadow:0 6px 11px rgba(0,0,0,.07),0 1.8px 3.3px rgba(0,0,0,.05),0 .75px 1.4px rgba(0,0,0,.04)}
+  .faq.show .fq{animation:rswap .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.15s + var(--k)*.05s)}
+  .fq button{width:100%;display:flex;align-items:center;gap:12px;padding:16px;border:0;background:none;text-align:left;cursor:pointer;
+             font:700 15px/20px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
+  .fq button span{flex:1}
+  .fq button svg{flex:none;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  .fq.open button svg{transform:rotate(180deg)}
+  .fa{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1)}
+  .fq.open .fa{grid-template-rows:1fr}
+  .fa>div{overflow:hidden}
+  .fa p{padding:0 16px 16px;font-size:14px;line-height:21px;color:#4B5563}
   .rtabs{display:flex;align-items:center;justify-content:space-between;margin:24px 20px 12px}
   .rban{margin:16px 20px 0;background:#0F8A63;border-radius:24px;padding:20px;display:flex;justify-content:space-between;align-items:flex-start;color:#fff;overflow:hidden}
   .rban .tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700}
@@ -441,7 +463,7 @@
     </div>
   </div>
   <div class="rhome" id="rhome">
-    <h1 style="--k:0">Price calls</h1>
+    <div class="rhead" style="--k:0"><h1>Price calls</h1><a id="rFaq" role="button" tabindex="0">FAQ</a></div>
     <div class="rban" style="--k:1">
       <div><span class="tag"><i></i>Results are in</span><h2 id="rBanDate"></h2><button id="rReveal">Reveal results →</button></div>
       <div class="ph" id="rBanPh"></div>
@@ -490,6 +512,16 @@
       </div>
     </div>
     <div class="strip" id="dStrip"></div>
+  </div>
+  <div class="faq" id="faq">
+    <div class="dtop">
+      <button class="icon-btn" id="fBack" aria-label="Back">
+        <svg width="20" height="20" viewBox="0 0 256 256"><path d="M160 208 80 128l80-80" fill="none" stroke="#111827" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="dt"><b>FAQ</b><small>How Price call works</small></div>
+      <div style="width:44px"></div>
+    </div>
+    <div class="flist" id="fList"></div>
   </div>
   <div class="lb" id="lb">
     <div class="lbhead">
@@ -1043,6 +1075,31 @@ function startConfetti(){
 function stopConfetti(){ cancelAnimationFrame(confRAF); cx.clearRect(0,0,cv.width,cv.height); }
 
 show(0);
+
+// ── FAQ: accordions, first one open; opening one leaves the others as they are ──
+const FAQS=[
+  ['What is Price call?','Every day you get a few hotels to call. For each one, guess what a night will cost 7 days from today. The closer your call, the better your chance to win.'],
+  ['How do I win?',`For each hotel, the call closest to the final price wins ${fmt(PRIZE)}. Call every hotel to give yourself more chances to win each day.`],
+  ['What if more than one person makes the same call?','If two or more people are equally close to the final price, the call that was locked first wins. So if you\'re confident, lock early.'],
+  ['When do I need to lock my calls?','Calls for today close at midnight. Keep an eye on the countdown — any hotel you haven\'t called by then is marked as missed.'],
+  ['When do results come out?','Results come in 7 days after you call, once the final price for that date is known. You\'ll see a "Results are in" banner on Price calls.'],
+  ['Can I change a call after locking it?','No. Once a call is locked it can\'t be edited, so take a moment before you tap Lock.'],
+  ['How do I see how my call is doing?','Tap any hotel you\'ve called to see its price so far, how far off you are and the current closest call. Open the leaderboard to see everyone\'s calls.'],
+];
+const faq=document.getElementById('faq'), fList=document.getElementById('fList');
+const CHEV='<svg width="18" height="18" viewBox="0 0 256 256"><path d="M64 96l64 64 64-64" fill="none" stroke="#6B7280" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+fList.innerHTML=FAQS.map(([q,a],k)=>`<div class="fq${k===0?' open':''}" style="--k:${k}">
+    <button aria-expanded="${k===0}" aria-controls="fa${k}"><span>${q}</span>${CHEV}</button>
+    <div class="fa" id="fa${k}"><div><p>${a}</p></div></div></div>`).join('');
+fList.querySelectorAll('.fq button').forEach(b=>b.onclick=()=>{
+  const open=b.parentElement.classList.toggle('open'); b.setAttribute('aria-expanded',open); });
+function openFaq(){
+  fList.querySelectorAll('.fq').forEach((q,k)=>{ q.classList.toggle('open',k===0); q.querySelector('button').setAttribute('aria-expanded',k===0); });
+  fList.scrollTop=0; void faq.offsetWidth; faq.classList.add('show');
+}
+const rFaq=document.getElementById('rFaq');
+rFaq.onclick=openFaq; rFaq.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openFaq(); } };
+document.getElementById('fBack').onclick=()=>faq.classList.remove('show');
 
 // ── Onboarding: shown every time the prototype opens; Skip or "Let's play" starts the game ──
 (()=>{
