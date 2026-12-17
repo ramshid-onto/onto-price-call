@@ -18,7 +18,9 @@
        display:flex;align-items:center;justify-content:center;-webkit-font-smoothing:antialiased}
   .phone{width:393px;height:853px;background:var(--bg);position:relative;overflow:hidden;
          border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 10px #1b1b1b;display:flex;flex-direction:column}
-  @media (max-width:430px){ body{background:var(--bg)} .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none} }
+  @media (max-width:430px){ body{background:var(--bg)} .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}
+    .card{height:clamp(140px,calc(100dvh - 603px),250px)} }
+  body{overflow:hidden}
 
   /* header */
   .header{display:flex;align-items:center;gap:16px;padding:56px 16px 0}
@@ -44,9 +46,10 @@
   .now b{font-size:15px;font-weight:700}
 
   /* wheel box */
-  .picker{margin:28px 16px 0;border:1px solid var(--line);border-radius:18px;background:#fff;height:211px;position:relative;padding-top:12px}
-  .picker .label{text-align:center;font-size:13px;color:#8A8F98;font-weight:500}
-  .wheel{position:relative;margin:10px auto 0;width:270px;height:calc(var(--row)*3);display:flex;justify-content:space-between;padding:0 2px}
+  .plabel{margin:20px 16px 10px;text-align:center;font-size:16px;line-height:20px;font-weight:700;color:var(--ink);transition:color .3s}
+  .plabel.locked{color:var(--green)}
+  .picker{margin:0 16px;border:1px solid var(--line);border-radius:18px;background:#fff;height:180px;position:relative;padding-top:12px}
+  .wheel{position:relative;margin:0 auto;width:270px;height:calc(var(--row)*3);display:flex;justify-content:space-between;padding:0 2px}
   .band{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;background:var(--tile);border-radius:12px;z-index:0}
   .band i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.12)}
   .col{position:relative;z-index:1;width:52px;height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;
@@ -86,8 +89,6 @@
   .picker.locked .d:not(.on){opacity:0;transform:scale(.8)}
   .picker.locked .d.on{animation:pop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*70ms) both}
   @keyframes pop{40%{transform:scale(1.18)}}
-  .picker .label{transition:color .3s}
-  .picker.locked .label{color:var(--green);font-weight:600}
   .btn.busy{cursor:wait;background:linear-gradient(100deg,var(--green) 30%,#3FBF8E 50%,var(--green) 70%);background-size:300% 100%;animation:shine 1.1s linear infinite}
 
   /* page change: content lifts out, next hotel rises in */
@@ -389,8 +390,8 @@
     </div>
   </div>
 
+  <div class="plabel" id="pLabel"></div>
   <div class="picker" id="picker">
-    <div class="label" id="pLabel"></div>
     <div class="wheel" id="wheel">
       <div class="band"><i style="left:55px"></i><i style="left:109px"></i><i style="left:163px"></i><i style="left:217px"></i></div>
       <div class="locks"><span style="--i:0"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:1"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:2"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:3"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:4"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span></div>
@@ -511,6 +512,14 @@ const dfmt = d => d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',mo
 document.getElementById('today').textContent = dfmt(now).replace(/^(\w+) /,'$1, ');
 const targetLabel = target.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 
+// desktop: scale the phone frame down when the window is shorter than it, so nothing falls off-screen
+function fitPhone(){
+  const ph=document.querySelector('.phone'), desk=innerWidth>430;
+  const k=desk?Math.min(1,(innerHeight-40)/873,(innerWidth-40)/413):1;
+  ph.style.transform=k<1?`scale(${k})`:''; ph.style.marginBlock=k<1?`${-(853*(1-k))/2}px`:'';
+}
+addEventListener('resize',fitPhone); fitPhone();
+
 // wheel
 const wheel = document.getElementById('wheel');
 const cols = [];
@@ -557,6 +566,7 @@ function show(i){
   const locked = calls[i]!==null;
   document.getElementById('picker').classList.remove('reveal','locking');
   document.getElementById('picker').classList.toggle('locked',locked);
+  document.getElementById('pLabel').classList.toggle('locked',locked);
   document.getElementById('pLabel').textContent = locked ? `Your call for ${targetLabel}` : `What will the price be on ${targetLabel}?`;
   // default guess: near today's price, slightly perturbed
   setWheel(locked ? calls[i] : h.now + Math.round((Math.random()-.5)*400), false);
@@ -610,6 +620,7 @@ document.getElementById('lockBtn').onclick=()=>{
     calls[current]=v;
     p.classList.remove('locking'); p.classList.add('locked','reveal');   // locks fly off, band goes green, digits pop back
     document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
+    document.getElementById('pLabel').classList.add('locked');
     b.classList.remove('busy'); updateBtn(); renderStrip();
     const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
     lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1300));
