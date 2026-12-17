@@ -96,7 +96,7 @@
   #stage.out>*,#dBody.out>*{transition:transform .28s ease-in,opacity .28s ease-in;transform:translateY(-32px);opacity:0}
   #stage.in>*,#dBody.in>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
   #stage.in>*:nth-child(2),#dBody.in>*:nth-child(2){animation-delay:.07s}
-  #stage.in>*:nth-child(3),#dBody.in>*:nth-child(3){animation-delay:.14s}
+  #stage.in>*:nth-child(3),#dBody.in>*:nth-child(3),#dBody.in>*:nth-child(4){animation-delay:.14s}
   @keyframes rise{from{transform:translateY(56px);opacity:0}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -249,10 +249,15 @@
   @keyframes fadein{to{opacity:1}}
   .dyou{padding:16px 15px}
   .dyou.missed #dYouRow,.dyou.missed #dVs{display:none}
-  .dyou.result .tipbox{background:none;padding:0;margin-top:14px;justify-content:center}
-  .dyou.result .tipbox>svg,.dyou.result #dTip{display:none}
-  .dyou.result .tiptx{flex:none}
-  .dyou.result .lblink{margin-top:0;padding:6px 8px}
+  .dyou.result .tipbox,.dyou.missed .tipbox{background:none;padding:0;margin-top:14px;justify-content:center}
+  .dyou.result .tipbox>svg,.dyou.result #dTip,.dyou.missed .tipbox>svg,.dyou.missed #dTip{display:none}
+  .dyou.result .tiptx,.dyou.missed .tiptx{flex:none}
+  .dyou.result .lblink,.dyou.missed .lblink{margin-top:0;padding:6px 8px}
+  /* missed call: yellow band peeking out above the card */
+  .mband{display:none;background:#FCF5D7;border-radius:20px 20px 0 0;padding:12px 16px 34px;margin-bottom:-34px;
+         text-align:center;font-size:14px;font-weight:600;color:#6B6B6B}
+  .mband.show{display:block}
+  .mband+.dyou{position:relative}
   .who{display:flex;gap:16px;align-items:center}
   .who small{display:block;font-size:14px;color:var(--muted)}
   .who b{display:block;font-size:16px;font-weight:600;margin-top:4px}
@@ -519,6 +524,7 @@
         <div class="gh"><b>Price so far</b><small id="gLeft"></small></div>
         <svg id="gSvg" viewBox="0 24 361 212"></svg>
       </div>
+      <div class="mband" id="dMiss">You missed to call this</div>
       <div class="dcard dyou">
         <div class="who" id="dYouRow"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div><span class="wbadge" id="dWin"></span></div>
         <div class="vs" id="dVs"><span>vs</span></div>
@@ -784,6 +790,7 @@ function buildLive(mine,day=DAY){
 function renderDetail(i){
   dSel=i; const h=HOTELS[i], L=live[i], missed=L.you===null;
   document.querySelector('.dyou').classList.toggle('missed',missed);
+  document.getElementById('dMiss').classList.toggle('show',missed);
   document.querySelector('.dyou').classList.toggle('won',!!L.won);
   document.querySelector('.dyou').classList.toggle('result',dMode==='result');
   document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
