@@ -96,14 +96,14 @@
   .btn{width:100%;height:46px;border:0;border-radius:14px;background:var(--green);color:#fff;font:600 16px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:transform .1s,background .2s}
   .btn:active{transform:scale(.98)}
   .btn:hover{background:var(--green-dark)}
-  .btn.done{background:#E7F4EE;color:var(--green);cursor:default}
+  .btn.is-locked{visibility:hidden}
 
   /* strip */
   .strip{margin-top:auto;border-top:1px solid var(--line);padding:12px 0 28px;display:flex;justify-content:center;gap:12px}
   .thumb{width:68px;height:68px;border-radius:14px;overflow:hidden;position:relative;background:#EEF0F4;cursor:pointer;border:2px solid transparent;transition:border-color .2s}
   .thumb img{width:100%;height:100%;object-fit:cover;display:block}
   .thumb.current{border-color:var(--green)}
-  .thumb.upcoming{cursor:default}
+  .thumb.upcoming{cursor:pointer}
   .thumb .dim{position:absolute;inset:0;background:rgba(55,60,70,.55);display:none}
   .thumb .lock{position:absolute;left:20px;top:20px;width:28px;height:28px;border-radius:50%;background:#fff;display:none;place-items:center}
   .thumb.locked .dim{display:block}
@@ -422,7 +422,7 @@ HOTELS.forEach((h,i)=>{
   const t=document.createElement('div'); t.className='thumb';
   t.innerHTML=`<img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'"><div class="dim"></div>
     <div class="lock"><svg width="16" height="16" viewBox="0 0 256 256"><rect x="40" y="88" width="176" height="128" rx="8" fill="none" stroke="#128A5E" stroke-width="16"/><path d="M88 88V56a40 40 0 0 1 80 0v32" fill="none" stroke="#128A5E" stroke-width="16"/></svg></div>`;
-  t.onclick=()=>{ if(busy) return; if(i===current) return; if(calls[i]!==null) go(i); else toast('Lock the current hotel first'); };
+  t.onclick=()=>{ if(busy) return; if(i===current) return; go(i); };
   strip.appendChild(t);
 });
 
@@ -464,8 +464,8 @@ function go(i){
 function updateBtn(){
   const b=document.getElementById('lockBtn');
   if(busy && b.classList.contains('busy')) return;
-  if(calls[current]!==null){ b.textContent=`Locked at ${fmt(calls[current])} ✓`; b.classList.add('done'); }
-  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('done'); }
+  if(calls[current]!==null){ b.classList.add('is-locked'); }
+  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked'); }
 }
 // Test shortcut: double-click "Lock" on the first hotel → skip to the last hotel with dummy calls filled in
 let lastLockClick=0, lockTimers=[];
@@ -493,8 +493,7 @@ document.getElementById('lockBtn').onclick=()=>{
     p.classList.remove('locking'); p.classList.add('locked');   // other digits vanish, band goes green, digits pop
     document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
     b.classList.remove('busy'); updateBtn(); renderStrip();
-    toast(`Call locked for ${HOTELS[current].name}`);
-    const next=calls.findIndex(c=>c===null);
+    const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
     lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1100));
   },1150));
 };
