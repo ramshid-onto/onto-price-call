@@ -670,13 +670,13 @@ const detail=document.getElementById('detail'), dBody=document.getElementById('d
 const DAY=3, NAMES=['Arun','Meera','Kabir','Ishita'];
 let live=null, dSel=0;
 let dMode='live';
-function buildLive(mine){
+function buildLive(mine,day=DAY){
   dMode='live';
   live=HOTELS.map((h,i)=>{
-    const series=[h.now]; for(let d=1;d<=DAY;d++) series.push(Math.round(series[d-1]*(0.94+Math.random()*0.12)/10)*10);
-    const cur=series[DAY], gap=Math.round(20+Math.random()*120);
+    const series=[h.now]; for(let d=1;d<=day;d++) series.push(Math.round(series[d-1]*(0.94+Math.random()*0.12)/10)*10);
+    const cur=series[day], gap=Math.round(20+Math.random()*120);
     const close=cur+(Math.random()<.5?-gap:gap);
-    return {series,cur,you:mine[i],close,name:NAMES[i]};
+    return {series,cur,you:mine[i],close,name:NAMES[i],day};
   });
 }
 function renderDetail(i){
@@ -688,24 +688,27 @@ function renderDetail(i){
   if(dMode==='result') return renderResultDetail(i);
   const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
   document.getElementById('dDate').textContent=d;
-  document.getElementById('dLeft').textContent=`Result in ${7-DAY} days`;
-  document.getElementById('gLeft').textContent=`Result in ${7-DAY} days`;
+  document.getElementById('dLeft').textContent=`Result in ${7-L.day} days`;
+  document.getElementById('gLeft').textContent=`Result in ${7-L.day} days`;
   document.getElementById('dName').textContent=h.name;
   { const im=document.getElementById('dImg'); im.onerror=()=>{ im.onerror=null; im.src=FALLBACK; }; im.src=h.img; }
   document.getElementById('dLoc').textContent=h.loc;
   document.getElementById('dYou').textContent=missed?'':fmt(L.you);
   const youGap=missed?Infinity:Math.abs(L.cur-L.you), leading=youGap<=Math.abs(L.cur-L.close);
   document.getElementById('dTip').textContent = missed
-    ? `You missed this call. ${L.name} is closest right now, ${fmt(Math.abs(L.cur-L.close))} off. ${7-DAY} more days to go`
+    ? `You missed this call. ${L.name} is closest right now, ${fmt(Math.abs(L.cur-L.close))} off. ${7-L.day} more days to go`
     : leading
-    ? `You're the closest call right now, just ${fmt(youGap)} off. ${7-DAY} more days to go`
-    : `You are ${fmt(youGap)} away from winning. Just ${7-DAY} more days to go`;
+    ? `You're the closest call right now, just ${fmt(youGap)} off. ${7-L.day} more days to go`
+    : `You are ${fmt(youGap)} away from winning. Just ${7-L.day} more days to go`;
   document.getElementById('dCloseLbl').textContent = leading ? 'Next closest call' : 'Current close call';
   document.getElementById('dAv').textContent = L.name[0];
   document.getElementById('dClose').textContent = `${fmt(L.close)} by ${L.name}`;
   drawGraph(L);
   document.getElementById('dStrip').innerHTML=HOTELS.map((h,j)=>`<div class="thumb${j===i?' current':''}" data-j="${j}"><img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'"></div>`).join('');
-  document.querySelectorAll('#dStrip .thumb').forEach(t=>t.onclick=()=>switchDetail(+t.dataset.j));
+  document.querySelectorAll('#dStrip .thumb').forEach(t=>t.onclick=()=>{ const j=+t.dataset.j;
+    // today's hotels you haven't called yet → go call them instead of showing a graph
+    if(dMode==='live' && live[j].day===0 && calls[j]===null){ detail.classList.remove('show'); rhome.classList.remove('show'); setTimeout(()=>go(j),200); }
+    else switchDetail(j); });
 }
 function drawGraph(L){
   const x0=18,x1=345, X=d=>x0+(x1-x0)*d/7, res=dMode==='result', DAYS=L.series.length-1;
@@ -722,7 +725,7 @@ function drawGraph(L){
     <line x1="${lx1}" x2="${lx2}" y1="${cy}" y2="${cy}" stroke="#128A5E" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
     <rect x="${px}" y="${cy-12.5}" width="47" height="25" rx="12.5" fill="#fff" stroke="#128A5E"/>
     <text x="${px+23.5}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#128A5E">You</text>`;
-  const bx = Math.min(tx-39, 361-80);
+  const bx = Math.max(2, Math.min(tx-39, 361-80));
   document.getElementById('gSvg').innerHTML=`${youLine}
     <path class="line" d="${path}" pathLength="1" fill="none" stroke="#C4C4C4" stroke-width="3" stroke-linejoin="round"/>
     <g class="tip">
@@ -732,11 +735,11 @@ function drawGraph(L){
       <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>`}
     </g>
     <line x1="${x0}" x2="${x1}" y1="${AX}" y2="${AX}" stroke="#ECECEC"/>
-    <text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>
-    ${res?'':`<text x="${tx}" y="${LB}" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">Today</text>`}
+    ${DAYS===0&&!res?'':`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`}
+    ${res?'':`<text x="${tx}" y="${LB}" text-anchor="${DAYS===0?'start':'middle'}" font-size="11" font-weight="600" fill="#111827">Today</text>`}
     <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):targetLabel}</text>`;
 }
-function openDetail(i,mine=calls){ buildLive(mine); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
+function openDetail(i,mine=calls,day=DAY){ buildLive(mine,day); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
   if(i===dSel||dBody.classList.contains('out')) return;
   dBody.classList.remove('in'); dBody.classList.add('out');
@@ -824,7 +827,7 @@ function renderReturnHome(animate){
       ${r.miss?'<span class="pill missed">Missed</span>':pill(r.call)}</div>`).join('');
   rList.querySelectorAll('.rc').forEach(el=>el.onclick=()=>{
     const i=+el.dataset.i;
-    if(rTab==='today') backToGame(i);
+    if(rTab==='today'){ if(calls[i]!==null) openDetail(i,calls,0); else backToGame(i); }
     else openDetail(i,YEST.map(y=>y.call));
   });
   const left=calls.filter(c=>c===null).length;
