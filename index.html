@@ -159,35 +159,6 @@
   .btn.light:hover{background:#fff}
   .done.show .btn.light{opacity:1;transform:none}
 
-  /* ── Home: Price calls ── */
-  .home{position:absolute;inset:0;background:var(--bg);z-index:15;overflow-y:auto;padding:56px 0 32px;
-        transform:translateY(100%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-  .home.show{transform:none}
-  .home>*{opacity:0;transform:translateY(36px)}
-  .home.show>*{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.25s + var(--k)*.08s)}
-  .home h1{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:32px;padding:0 16px}
-  .promo{margin:22px 16px 0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 18px;display:flex;gap:20px;cursor:pointer}
-  .stack{position:relative;width:64px;height:60px;flex:none}
-  .stack i{position:absolute;width:48px;height:48px;border-radius:10px;background:#D9D9D9}
-  .stack i:first-child{left:0;top:0;background:#E6E6E6}
-  .stack i:last-child{left:15px;top:11px;border:2px solid #fff;background:linear-gradient(100deg,#CFCFCF 30%,#E4E4E4 50%,#CFCFCF 70%);background-size:300% 100%;animation:shine 2.2s linear infinite}
-  .promo p{font-size:14px;font-weight:500}
-  .promo h2{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:32px;margin-top:4px}
-  .chip{display:inline-block;margin-top:6px;background:#E3F5EC;color:var(--green);font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
-  .sec{display:flex;justify-content:space-between;align-items:baseline;margin:54px 16px 12px 20px}
-  .sec h2{font-size:24px;font-weight:800;letter-spacing:-.02em}
-  .sec a{font-size:16px;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer}
-  .calls{padding:0 20px}
-  .cc{flex:none;width:187px;height:182px;background:#fff;border:2px solid #DADADA;border-radius:18px;padding:16px;position:relative;cursor:pointer;display:flex;flex-direction:column}
-  .cc.new{animation:newcall 1.4s .9s ease-out both}
-  @keyframes newcall{0%{border-color:var(--green);box-shadow:0 0 0 0 rgba(18,138,94,.35)}60%{border-color:var(--green);box-shadow:0 0 0 8px rgba(18,138,94,0)}100%{border-color:#DADADA}}
-  .grid{display:grid;grid-template-columns:30px 30px;gap:2px}
-  .grid img{width:30px;height:30px;border-radius:6px;object-fit:cover;display:block;background:#ddd}
-  .cc svg{position:absolute;top:16px;right:16px}
-  .cc b{font-size:18px;font-weight:800;margin-top:12px;letter-spacing:-.01em}
-  .cc small{font-size:12px;color:#9AA0A8}
-  .cc span{margin-top:auto;font-size:12px}
-
   /* ── Call detail (live) ── */
   .detail{position:absolute;inset:0;background:var(--bg);z-index:18;display:flex;flex-direction:column;padding-top:48px;
           transform:translateY(100%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
@@ -350,15 +321,6 @@
       <div class="rows" id="doneRows"></div>
     </div>
     <button class="btn light" id="continueBtn">Continue</button>
-  </div>
-  <div class="home" id="home">
-    <h1 style="--k:0">Price calls</h1>
-    <div class="promo" id="promo" style="--k:1">
-      <div class="stack"><i></i><i></i></div>
-      <div><p>Get ready for tomorrow!</p><h2>Win ₹16,000 daily</h2><span class="chip">Starts in <span id="startsIn">--:--:--</span></span></div>
-    </div>
-    <div class="sec" style="--k:2"><h2>Your calls</h2></div>
-    <div class="calls" id="calls" style="--k:3"></div>
   </div>
   <div class="rhome" id="rhome">
     <h1 style="--k:0">Price calls</h1>
@@ -700,32 +662,7 @@ document.getElementById('mine').onclick=()=>{   // scroll only the list to your 
   me.animate([{background:'#BFE8D3'},{background:'#E6F5EE'}],{duration:900,delay:450});
 };
 document.getElementById('lbBack').onclick=()=>lb.classList.remove('show');
-// ── Home: Price calls ──
-const home=document.getElementById('home');
-const LOCK_SVG='<svg width="24" height="24" viewBox="0 0 256 256"><rect x="40" y="88" width="176" height="128" rx="8" fill="none" stroke="#128A5E" stroke-width="16"/><path d="M88 88V56a40 40 0 0 1 80 0v32" fill="none" stroke="#128A5E" stroke-width="16"/></svg>';
-function openHome(){
-  // today's call first, then a few past days (dummy) — results reveal 7 days after each call
-  const days=[0].map(n=>{ const d=new Date(now); d.setDate(now.getDate()-n); return {d,left:7-n,
-    imgs:n===0?HOTELS.map(h=>h.img):[...HOTELS].sort(()=>Math.random()-.5).map(h=>h.img),
-    others:[286,412,371,298][n]}; });
-  document.getElementById('calls').innerHTML=days.map((c,i)=>`<div class="cc${i===0?' new':''}" data-i="${i}">
-      <div class="grid">${c.imgs.map(u=>`<img src="${u}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('')}</div>${LOCK_SVG}
-      <b>${c.d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')}</b>
-      <small>Result in ${c.left} day${c.left===1?'':'s'}</small>
-      <span>You +${c.others} locked</span></div>`).join('');
-  document.querySelectorAll('.cc').forEach(c=>c.onclick=()=>openDetail(0));
-  home.scrollTop=0;
-  void home.offsetWidth; home.classList.add('show');
-  setTimeout(closeSummary,600);   // tidy the done screen away underneath
-}
-document.getElementById('promo').onclick=()=>{ toast('Demo: starting a new round'); setTimeout(()=>{ home.classList.remove('show'); reset(); },700); };
-function tickHome(){
-  const n=new Date(), m=new Date(n); m.setHours(24,0,0,0);
-  const s=Math.max(0,Math.floor((m-n)/1000)), p=x=>String(x).padStart(2,'0');
-  document.getElementById('startsIn').textContent=`${p(Math.floor(s/3600))}:${p(Math.floor(s%3600/60))}:${p(s%60)}`;
-}
-setInterval(tickHome,1000); tickHome();
-document.getElementById('continueBtn').onclick=openHome;
+document.getElementById('continueBtn').onclick=()=>{ openReturnHome('today'); setTimeout(closeSummary,600); };
 
 // ── Return home: Price calls — Today (live game state) / Yesterday (simulated) ──
 const rhome=document.getElementById('rhome'), rList=document.getElementById('rList'), rFoot=document.getElementById('rFoot');
