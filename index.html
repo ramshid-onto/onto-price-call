@@ -186,6 +186,7 @@
   .detail.show .graph .tip{animation:fadein .35s 1.25s forwards}
   @keyframes fadein{to{opacity:1}}
   .dyou{padding:16px 15px}
+  .dyou.missed #dYouRow,.dyou.missed #dVs{display:none}
   .who{display:flex;gap:16px;align-items:center}
   .who small{display:block;font-size:14px;color:var(--muted)}
   .who b{display:block;font-size:16px;font-weight:600;margin-top:4px}
@@ -198,7 +199,7 @@
   .tipbox>svg{flex:none;align-self:flex-start;margin-top:2px}
   .tipbox{align-items:flex-start;padding:14px 16px}
   .tiptx{flex:1}
-  .lblink{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:0;border:0;background:none;
+  .lblink{display:flex;align-items:center;gap:6px;margin-top:10px;padding:0;border:0;background:none;
           font:600 14px 'Plus Jakarta Sans',sans-serif;color:var(--green-dark);cursor:pointer}
   .lblink svg{transition:transform .2s}
   .lblink:hover svg{transform:translateX(3px)}
@@ -345,8 +346,8 @@
         <svg id="gSvg" viewBox="0 24 361 212"></svg>
       </div>
       <div class="dcard dyou">
-        <div class="who"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div></div>
-        <div class="vs"><span>vs</span></div>
+        <div class="who" id="dYouRow"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div></div>
+        <div class="vs" id="dVs"><span>vs</span></div>
         <div class="who"><div class="av other" id="dAv"></div><div><small id="dCloseLbl">Current close call</small><b id="dClose"></b></div></div>
         <div class="tipbox">
           <svg width="24" height="24" viewBox="0 0 256 256" fill="none" stroke="#128A5E" stroke-width="14"><circle cx="128" cy="128" r="96"/><circle cx="128" cy="128" r="56"/><path d="M128 32v192M32 128h192"/></svg>
@@ -563,8 +564,7 @@ function reset(){ calls=HOTELS.map(()=>null); closeSummary(); show(0); }
 const detail=document.getElementById('detail'), dBody=document.getElementById('dBody');
 const DAY=3, NAMES=['Arun','Meera','Kabir','Ishita'];
 let live=null, dSel=0;
-function buildLive(){
-  const mine=calls.map((c,i)=>c ?? HOTELS[i].now);
+function buildLive(mine){
   live=HOTELS.map((h,i)=>{
     const series=[h.now]; for(let d=1;d<=DAY;d++) series.push(Math.round(series[d-1]*(0.94+Math.random()*0.12)/10)*10);
     const cur=series[DAY], gap=Math.round(20+Math.random()*120);
@@ -573,16 +573,19 @@ function buildLive(){
   });
 }
 function renderDetail(i){
-  dSel=i; const h=HOTELS[i], L=live[i];
+  dSel=i; const h=HOTELS[i], L=live[i], missed=L.you===null;
+  document.querySelector('.dyou').classList.toggle('missed',missed);
   const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
   document.getElementById('dDate').textContent=d;
   document.getElementById('dLeft').textContent=`Result in ${7-DAY} days`;
   document.getElementById('gLeft').textContent=`Result in ${7-DAY} days`;
   document.getElementById('dName').textContent=h.name;
   document.getElementById('dLoc').textContent=h.loc;
-  document.getElementById('dYou').textContent=fmt(L.you);
-  const youGap=Math.abs(L.cur-L.you), leading=youGap<=Math.abs(L.cur-L.close);
-  document.getElementById('dTip').textContent = leading
+  document.getElementById('dYou').textContent=missed?'':fmt(L.you);
+  const youGap=missed?Infinity:Math.abs(L.cur-L.you), leading=youGap<=Math.abs(L.cur-L.close);
+  document.getElementById('dTip').textContent = missed
+    ? `You missed this call. ${L.name} is closest right now, ${fmt(Math.abs(L.cur-L.close))} off. ${7-DAY} more days to go`
+    : leading
     ? `You're the closest call right now, just ${fmt(youGap)} off. ${7-DAY} more days to go`
     : `You are ${fmt(youGap)} away from winning. Just ${7-DAY} more days to go`;
   document.getElementById('dCloseLbl').textContent = leading ? 'Next closest call' : 'Current close call';
@@ -594,16 +597,17 @@ function renderDetail(i){
 }
 function drawGraph(L){
   const x0=18,x1=345, X=d=>x0+(x1-x0)*d/7;
-  const vals=[...L.series,L.you], lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*.15||200;
+  const vals=L.you===null?[...L.series]:[...L.series,L.you], lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*.15||200;
   const Y=v=>150-(v-(lo-pad))/((hi+pad)-(lo-pad))*110;     // plot band y 40..150
   let path=`M${X(0)} ${Y(L.series[0])}`;
   for(let d=1;d<=DAY;d++) path+=` H${X(d)} V${Y(L.series[d])}`;
   path+=` H${X(DAY)+4}`;
   const tx=X(DAY), ty=Y(L.cur), cy=Y(L.you);
-  document.getElementById('gSvg').innerHTML=`
+  const youLine = L.you===null ? '' : `
     <line x1="${x0}" x2="${x1-48}" y1="${cy}" y2="${cy}" stroke="#128A5E" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
     <rect x="${x1-47}" y="${cy-12.5}" width="47" height="25" rx="12.5" fill="#fff" stroke="#128A5E"/>
-    <text x="${x1-23.5}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#128A5E">You</text>
+    <text x="${x1-23.5}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#128A5E">You</text>`;
+  document.getElementById('gSvg').innerHTML=`${youLine}
     <path class="line" d="${path}" pathLength="1" fill="none" stroke="#C4C4C4" stroke-width="3" stroke-linejoin="round"/>
     <g class="tip">
       <line x1="${tx}" x2="${tx}" y1="${ty}" y2="172" stroke="#D1D5DB" stroke-width="1.2"/>
@@ -616,7 +620,7 @@ function drawGraph(L){
     <text x="${tx}" y="229" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">Today</text>
     <text x="${x1}" y="229" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${targetLabel}</text>`;
 }
-function openDetail(i){ buildLive(); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
+function openDetail(i,mine=calls){ buildLive(mine); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
   if(i===dSel||dBody.classList.contains('out')) return;
   dBody.classList.remove('in'); dBody.classList.add('out');
@@ -640,17 +644,18 @@ function openLeaderboard(){
     const spread=(Math.random()+Math.random()+Math.random()-1.5)*0.16;    // rough bell curve around today's price
     players.push({name:`${FIRST[k%FIRST.length]} ${LAST[Math.floor(k/FIRST.length)%LAST.length]}.`,amt:Math.round(L.cur*(1+spread)/10)*10});
   }
-  players.push({name:'You',amt:L.you,me:true});
+  if(L.you!==null) players.push({name:'You',amt:L.you,me:true});
   players.forEach(p=>p.off=Math.abs(p.amt-L.cur));
   players.sort((a,b)=>a.off-b.off || (a.me?-1:1));
   const myRank=players.findIndex(p=>p.me)+1;
+  document.getElementById('mine').style.display = L.you===null ? 'none' : '';
   document.getElementById('lbHotel').textContent=h.name;
   document.getElementById('lbNow').textContent=fmt(L.cur);
   document.getElementById('lbCount').textContent=players.length;
   const row=(p,i)=>`<div class="lr${p.me?' me':''}"><div class="rk${i<3?' top':''}">${i+1}</div><div class="av">${p.me?'H':p.name[0]}</div>
       <div class="nm"><b>${p.name}</b><small>${p.off===0?'Spot on':fmt(p.off)+' off'}</small></div><div class="amt">${fmt(p.amt)}</div></div>`;
   document.getElementById('lbList').innerHTML=players.map(row).join('')+`<div class="lbmore">Ranked by how close each call is to today's price</div>`;
-  document.getElementById('mine').innerHTML=`<div class="rk">#${myRank}</div><div class="av">H</div>
+  if(L.you!==null) document.getElementById('mine').innerHTML=`<div class="rk">#${myRank}</div><div class="av">H</div>
       <div class="nm"><b>Your call</b><small>${fmt(L.you-L.cur>=0?L.you-L.cur:L.cur-L.you)} off · top ${Math.max(1,Math.round(myRank/players.length*100))}%</small></div><div class="amt">${fmt(L.you)}</div>`;
   document.getElementById('lbList').scrollTop=0;
   void lb.offsetWidth; lb.classList.add('show');
@@ -694,8 +699,7 @@ function renderReturnHome(animate){
   rList.querySelectorAll('.rc').forEach(el=>el.onclick=()=>{
     const i=+el.dataset.i;
     if(rTab==='today') backToGame(i);
-    else if(YEST[i].call===null) toast('You missed this call');
-    else { openDetailWith(i,YEST[i].call); }
+    else openDetail(i,YEST.map(y=>y.call));
   });
   const left=calls.filter(c=>c===null).length;
   if(rTab==='today' && left>0){
@@ -714,7 +718,6 @@ function backToGame(i){
   if(i!==current) setTimeout(()=>go(i),200);
 }
 // detail screen for a past call that isn't part of today's game state
-function openDetailWith(i,you){ buildLive(); live[i].you=you; renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 document.getElementById('tabToday').onclick=()=>{ if(rTab!=='today'){ rTab='today'; renderReturnHome(true); } };
 document.getElementById('tabYest').onclick=()=>{ if(rTab!=='yest'){ rTab='yest'; renderReturnHome(true); } };
 document.getElementById('rSeeAll').onclick=()=>toast('All calls — coming soon');
