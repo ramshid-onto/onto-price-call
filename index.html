@@ -18,7 +18,9 @@
        display:flex;align-items:center;justify-content:center;-webkit-font-smoothing:antialiased}
   .phone{width:393px;height:853px;background:var(--bg);position:relative;overflow:hidden;
          border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.18),0 0 0 10px #1b1b1b;display:flex;flex-direction:column}
-  @media (max-width:430px){ body{background:var(--bg)} .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none} }
+  @media (max-width:430px){ body{background:var(--bg)} .phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}
+    .card{height:clamp(140px,calc(100dvh - 603px),250px)} }
+  body{overflow:hidden}
 
   /* header */
   .header{display:flex;align-items:center;gap:16px;padding:56px 16px 0}
@@ -44,9 +46,10 @@
   .now b{font-size:15px;font-weight:700}
 
   /* wheel box */
-  .picker{margin:28px 16px 0;border:1px solid var(--line);border-radius:18px;background:#fff;height:211px;position:relative;padding-top:12px}
-  .picker .label{text-align:center;font-size:13px;color:#8A8F98;font-weight:500}
-  .wheel{position:relative;margin:10px auto 0;width:270px;height:calc(var(--row)*3);display:flex;justify-content:space-between;padding:0 2px}
+  .plabel{margin:20px 16px 10px;text-align:center;font-size:16px;line-height:20px;font-weight:700;color:var(--ink);transition:color .3s}
+  .plabel.locked{color:var(--green)}
+  .picker{margin:0 16px;border:1px solid var(--line);border-radius:18px;background:#fff;height:180px;position:relative;padding-top:12px}
+  .wheel{position:relative;margin:0 auto;width:270px;height:calc(var(--row)*3);display:flex;justify-content:space-between;padding:0 2px}
   .band{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;background:var(--tile);border-radius:12px;z-index:0}
   .band i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.12)}
   .col{position:relative;z-index:1;width:52px;height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;
@@ -65,17 +68,27 @@
   /* lock sequence: shimmer sweep → other digits fade → band turns green + digits pop */
   .wheel::after{content:"";position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;border-radius:12px;z-index:2;pointer-events:none;
     background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;background-position:150% 0;opacity:0}
-  .picker.locking .wheel::after{opacity:1;animation:shine .55s ease-in-out 2}
+  .picker.locking .wheel::after{opacity:1;animation:shine .45s ease-in-out 3}
   @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
-  .picker.locking .band{animation:glow .55s ease-in-out 2}
+  .picker.locking .band{animation:glow .45s ease-in-out 3}
+  /* lock icons flash over every digit while the digits shimmer, then fly off and the digits pop back */
+  .locks{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;padding:0 2px;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
+  .locks span{width:52px;display:grid;place-items:center;opacity:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+  .picker.locking .locks span{animation:lockIn 1.05s cubic-bezier(.3,1.4,.5,1) calc(var(--i)*90ms) both}
+  @keyframes lockIn{0%{opacity:0;transform:scale(.3) translateY(8px)}22%{opacity:1;transform:scale(1.3)}34%{transform:scale(.95)}46%{transform:scale(1)}
+    62%{transform:scale(1.15)}76%{transform:scale(1)}100%{opacity:1;transform:scale(1)}}
+  .picker.locking .d.on{animation:digShim 1.4s ease-in-out calc(var(--i)*90ms) both}
+  @keyframes digShim{0%{opacity:1;filter:blur(0)}18%{opacity:.22;filter:blur(2px)}45%{opacity:.45}70%{opacity:.22}100%{opacity:.3;filter:blur(2px)}}
+  .picker.reveal .locks span{animation:lockOut .32s ease-in calc(var(--i)*60ms) both}
+  @keyframes lockOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.7) translateY(-10px)}}
+  .picker.reveal.locked .d.on{animation:digBack .5s cubic-bezier(.3,1.6,.5,1) calc(140ms + var(--i)*60ms) both}
+  @keyframes digBack{0%{opacity:0;transform:scale(.5);filter:blur(3px)}60%{opacity:1;transform:scale(1.22);filter:blur(0)}100%{opacity:1;transform:scale(1)}}
   @keyframes glow{50%{box-shadow:0 0 0 4px rgba(18,138,94,.25),0 0 24px rgba(18,138,94,.35)}}
   .col .d{transition:color .15s,opacity .35s,transform .35s}
   .picker.locking .d:not(.on){opacity:.15}
   .picker.locked .d:not(.on){opacity:0;transform:scale(.8)}
   .picker.locked .d.on{animation:pop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*70ms) both}
   @keyframes pop{40%{transform:scale(1.18)}}
-  .picker .label{transition:color .3s}
-  .picker.locked .label{color:var(--green);font-weight:600}
   .btn.busy{cursor:wait;background:linear-gradient(100deg,var(--green) 30%,#3FBF8E 50%,var(--green) 70%);background-size:300% 100%;animation:shine 1.1s linear infinite}
 
   /* page change: content lifts out, next hotel rises in */
@@ -377,10 +390,11 @@
     </div>
   </div>
 
+  <div class="plabel" id="pLabel"></div>
   <div class="picker" id="picker">
-    <div class="label" id="pLabel"></div>
     <div class="wheel" id="wheel">
       <div class="band"><i style="left:55px"></i><i style="left:109px"></i><i style="left:163px"></i><i style="left:217px"></i></div>
+      <div class="locks"><span style="--i:0"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:1"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:2"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:3"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span><span style="--i:4"><svg width="26" height="26" viewBox="0 0 256 256"><rect x="40" y="104" width="176" height="120" rx="20" fill="#fff"/><path d="M84 104V72a44 44 0 0 1 88 0v32" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/><circle cx="128" cy="160" r="14" fill="#128A5E"/></svg></span></div>
     </div>
   </div>
 
@@ -498,6 +512,14 @@ const dfmt = d => d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',mo
 document.getElementById('today').textContent = dfmt(now).replace(/^(\w+) /,'$1, ');
 const targetLabel = target.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 
+// desktop: scale the phone frame down when the window is shorter than it, so nothing falls off-screen
+function fitPhone(){
+  const ph=document.querySelector('.phone'), desk=innerWidth>430;
+  const k=desk?Math.min(1,(innerHeight-40)/873,(innerWidth-40)/413):1;
+  ph.style.transform=k<1?`scale(${k})`:''; ph.style.marginBlock=k<1?`${-(853*(1-k))/2}px`:'';
+}
+addEventListener('resize',fitPhone); fitPhone();
+
 // wheel
 const wheel = document.getElementById('wheel');
 const cols = [];
@@ -542,7 +564,9 @@ function show(i){
   document.getElementById('hNow').textContent=fmt(h.now);
   document.getElementById('hStars').innerHTML=`${h.stars}<span>★</span>`;
   const locked = calls[i]!==null;
+  document.getElementById('picker').classList.remove('reveal','locking');
   document.getElementById('picker').classList.toggle('locked',locked);
+  document.getElementById('pLabel').classList.toggle('locked',locked);
   document.getElementById('pLabel').textContent = locked ? `Your call for ${targetLabel}` : `What will the price be on ${targetLabel}?`;
   // default guess: near today's price, slightly perturbed
   setWheel(locked ? calls[i] : h.now + Math.round((Math.random()-.5)*400), false);
@@ -576,7 +600,7 @@ let lastLockClick=0, lockTimers=[];
 function skipToLast(){
   lockTimers.forEach(clearTimeout); lockTimers=[];
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
-  b.classList.remove('busy'); p.classList.remove('locking','locked');
+  b.classList.remove('busy'); p.classList.remove('locking','locked','reveal');
   const last=HOTELS.length-1;
   calls=HOTELS.map((h,i)=> i<last ? Math.round(h.now*(0.97+Math.random()*0.08)) : null);
   busy=false; toast('Test mode: skipped to last hotel'); go(last);
@@ -594,12 +618,13 @@ document.getElementById('lockBtn').onclick=()=>{
   p.classList.add('locking');              // shimmer sweeps across the price
   lockTimers.push(setTimeout(()=>{
     calls[current]=v;
-    p.classList.remove('locking'); p.classList.add('locked');   // other digits vanish, band goes green, digits pop
+    p.classList.remove('locking'); p.classList.add('locked','reveal');   // locks fly off, band goes green, digits pop back
     document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
+    document.getElementById('pLabel').classList.add('locked');
     b.classList.remove('busy'); updateBtn(); renderStrip();
     const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
-    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1100));
-  },1150));
+    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1300));
+  },1450));
 };
 
 // countdown to midnight
@@ -686,8 +711,8 @@ function renderDetail(i){
   document.querySelector('.dyou').classList.toggle('result',dMode==='result');
   document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
   if(dMode==='result') return renderResultDetail(i);
-  const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
-  document.getElementById('dDate').textContent=d;
+  const cd=new Date(now); cd.setDate(now.getDate()-L.day);
+  document.getElementById('dDate').textContent=cd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
   document.getElementById('dLeft').textContent=`Result in ${7-L.day} days`;
   document.getElementById('gLeft').textContent=`Result in ${7-L.day} days`;
   document.getElementById('dName').textContent=h.name;
@@ -735,9 +760,9 @@ function drawGraph(L){
       <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>`}
     </g>
     <line x1="${x0}" x2="${x1}" y1="${AX}" y2="${AX}" stroke="#ECECEC"/>
-    ${DAYS===0&&!res?'':`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`}
+    ${DAYS===0&&!res?'':`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(ROUND):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day))}</text>`}
     ${res?'':`<text x="${tx}" y="${LB}" text-anchor="${DAYS===0?'start':'middle'}" font-size="11" font-weight="600" fill="#111827">Today</text>`}
-    <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):targetLabel}</text>`;
+    <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day+7))}</text>`;
 }
 function openDetail(i,mine=calls,day=DAY){ buildLive(mine,day); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
@@ -828,7 +853,7 @@ function renderReturnHome(animate){
   rList.querySelectorAll('.rc').forEach(el=>el.onclick=()=>{
     const i=+el.dataset.i;
     if(rTab==='today'){ if(calls[i]!==null) openDetail(i,calls,0); else backToGame(i); }
-    else openDetail(i,YEST.map(y=>y.call));
+    else openDetail(i,YEST.map(y=>y.call),1);
   });
   const left=calls.filter(c=>c===null).length;
   if(rTab==='today' && left>0){
@@ -884,15 +909,18 @@ function renderAllCalls(animate){
   document.getElementById('aSub').textContent=`${PAST.length} days played`;
   document.querySelectorAll('#aList .ac').forEach(el=>el.onclick=()=>{
     const n=+el.dataset.n;
-    if(n===0||n===1){ rTab=n===0?'today':'yest'; renderReturnHome(true); allc.classList.remove('show'); }
+    if(n===0){
+      // today: jump straight to price entry on the first hotel not yet called; if all are called, show today's call detail
+      const miss=calls.findIndex(c=>c===null);
+      if(miss===-1) openDetail(0,calls,0);
+      else { allc.classList.remove('show'); backToGame(miss); }
+    }
+    else if(n===1) openDetail(0,YEST.map(y=>y.call),1);
     else if(n===7){ buildResult(); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show'); }
     else if(n>7) toast('Older results — coming soon');
     else {
       const k=PAST[n], mine=HOTELS.map((h,i)=>i<k?Math.round(h.now*(0.97+((i*7+n)%6)/100)/10)*10:null);
-      openDetail(0,mine);
-      const d=new Date(now); d.setDate(now.getDate()-n);
-      document.getElementById('dDate').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
-      document.getElementById('dLeft').textContent=`Result in ${7-n} days`;
+      openDetail(0,mine,n);
     }
   });
   if(animate){ const l=document.getElementById('aList'); l.scrollTop=0; l.classList.remove('swap'); void l.offsetWidth; l.classList.add('swap'); }
