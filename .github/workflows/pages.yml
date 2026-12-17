@@ -1,0 +1,44 @@
+name: Deploy all branches to Pages
+
+on:
+  push:
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble site (main at root, every other branch in /<branch>/)
+        run: |
+          mkdir -p _site
+          git archive origin/main | tar -x -C _site
+          for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin); do
+            b="${ref#origin/}"
+            case "$b" in main|HEAD|origin) continue;; esac
+            mkdir -p "_site/$b"
+            git archive "$ref" | tar -x -C "_site/$b"
+          done
+          rm -rf _site/.github _site/*/.github
+          find _site -maxdepth 2 -name index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
