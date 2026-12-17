@@ -204,7 +204,8 @@
   #dBody::-webkit-scrollbar{display:none}
   #dBody>*{flex:none}
   .dcard{background:#fff;border:1px solid #ECECEC;border-radius:20px;box-shadow:0 4px 14px rgba(17,24,39,.06)}
-  .dhead{text-align:center;padding:18px 16px 16px}
+  .dhead{text-align:center;padding:6px 6px 16px}
+  .dhead img{display:block;width:100%;height:128px;object-fit:cover;border-radius:15px;background:#D9D9D9;margin-bottom:14px}
   .dhead h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
   .dhead p{font-size:14px;color:var(--muted);margin-top:6px}
   .graph{padding:14px 0 6px}
@@ -391,7 +392,7 @@
       <div class="dt"><b id="dDate"></b><small id="dLeft"></small></div>
     </div>
     <div id="dBody">
-      <div class="dcard dhead"><h2 id="dName"></h2><p id="dLoc"></p></div>
+      <div class="dcard dhead"><img id="dImg" alt=""><h2 id="dName"></h2><p id="dLoc"></p></div>
       <div class="dcard graph">
         <div class="gh"><b>Price so far</b><small id="gLeft"></small></div>
         <svg id="gSvg" viewBox="0 24 361 212"></svg>
@@ -638,6 +639,7 @@ function renderDetail(i){
   document.getElementById('dLeft').textContent=`Result in ${7-DAY} days`;
   document.getElementById('gLeft').textContent=`Result in ${7-DAY} days`;
   document.getElementById('dName').textContent=h.name;
+  { const im=document.getElementById('dImg'); im.onerror=()=>{ im.onerror=null; im.src=FALLBACK; }; im.src=h.img; }
   document.getElementById('dLoc').textContent=h.loc;
   document.getElementById('dYou').textContent=missed?'':fmt(L.you);
   const youGap=missed?Infinity:Math.abs(L.cur-L.you), leading=youGap<=Math.abs(L.cur-L.close);
@@ -816,6 +818,7 @@ function renderResultDetail(i){
   document.getElementById('dLeft').textContent='Results are out';
   document.getElementById('gLeft').textContent=`Final ${fmt(L.cur)}`;
   document.getElementById('dName').textContent=h.name;
+  { const im=document.getElementById('dImg'); im.onerror=()=>{ im.onerror=null; im.src=FALLBACK; }; im.src=h.img; }
   document.getElementById('dLoc').textContent=h.loc;
   document.getElementById('dYou').textContent=fmt(L.you);
   document.getElementById('dWin').innerHTML = L.won ? `🏆 Won ${fmt(PRIZE)}` : '';
