@@ -319,6 +319,12 @@
   .ac .ai b{display:block;font-size:16px;font-weight:700;line-height:20px}
   .ac .ai small{display:block;font-size:12px;font-weight:500;color:#6B7380;margin-top:4px}
   .pill.won{background:#FFF4D1;color:#8A5A00}
+  .seg{margin:4px 20px 12px;background:#EEEEEA;border-radius:14px;padding:4px;display:flex}
+  .seg button{flex:1;height:38px;border:0;border-radius:10px;background:none;font:700 14px 'Plus Jakarta Sans',sans-serif;color:#6B7380;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+  .seg button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.06);font-size:11px}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .seg button.on span{background:#E4F7F1;color:#0F8A63}
+  .alist.swap .ac{animation:rswap .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*.05s)}
 
   /* ── Leaderboard ── */
   .lb{position:absolute;inset:0;background:var(--bg);z-index:22;display:flex;flex-direction:column;padding-top:48px;
@@ -426,6 +432,7 @@
       <div class="dt"><b>All calls</b><small id="aSub"></small></div>
       <div style="width:44px"></div>
     </div>
+    <div class="seg"><button id="aOn" class="on">Ongoing <span>7</span></button><button id="aRes">Results <span>3</span></button></div>
     <div class="alist" id="aList"></div>
   </div>
   <div class="detail" id="detail">
@@ -842,28 +849,41 @@ document.getElementById('tabYest').onclick=()=>{ if(rTab!=='yest'){ rTab='yest';
 document.getElementById('rSeeAll').onclick=openAllCalls;
 // ── All calls: one card per day, newest first ──
 const allc=document.getElementById('allc');
+// days ago → calls locked that day; days 7+ have results (older ones: best you got, no win)
+const PAST=[null,2,4,3,4,4,2,4,4,3], OLD_BEST={8:120,9:310};
+let aTab='ongoing';
 function openAllCalls(){
-  const PAST=[null,2,4,3,4,4,2,4];                      // calls locked on each earlier day (index = days ago)
-  const rows=[];
-  for(let n=0;n<=7;n++){
+  aTab='ongoing'; renderAllCalls(false);
+  document.getElementById('aList').scrollTop=0;
+  void allc.offsetWidth; allc.classList.add('show');
+}
+function renderAllCalls(animate){
+  const card=(n,k)=>{
     const d=new Date(now); d.setDate(now.getDate()-n);
     const made = n===0 ? calls.filter(c=>c!==null).length : PAST[n];
-    const left=7-n, res=n===7, won=res;
-    const imgs=HOTELS.map((_,k)=>HOTELS[(k+n)%HOTELS.length].img);
+    const left=7-n, res=n>=7, won=n===7;
+    const imgs=HOTELS.map((_,j)=>HOTELS[(j+n)%HOTELS.length].img);
     const title = n===0?'Today':n===1?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
-    const sub = res ? `${dm(d)} · Results are out` : `${dm(d)} · Result in ${left} day${left===1?'':'s'}`;
+    const sub = !res ? `${made}/${HOTELS.length} called · Result in ${left} day${left===1?'':'s'}`
+              : won ? `${made}/${HOTELS.length} called · Closest by ${fmt(Math.abs(RES[WON].you-RES[WON].final))}`
+              : `${made}/${HOTELS.length} called · Closest by ${fmt(OLD_BEST[n])}`;
     const pill = won ? `<span class="pill won">🏆 Won ${fmt(PRIZE)}</span>`
-               : made===HOTELS.length ? `<span class="pill called">${PILL_LOCK}${made}/${HOTELS.length} called</span>`
-               : `<span class="pill missed">${made}/${HOTELS.length} called</span>`;
-    rows.push(`<div class="ac" data-n="${n}" style="--k:${n}"><div class="g4">${imgs.map(u=>`<img src="${u}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('')}</div>
-      <div class="ai"><b>${title}</b><small>${sub}</small></div>${pill}</div>`);
-  }
-  document.getElementById('aList').innerHTML=rows.join('');
-  document.getElementById('aSub').textContent=`${rows.length} days played`;
+               : res ? `<span class="pill missed">No win</span>`
+               : made===HOTELS.length ? `<span class="pill called">${PILL_LOCK}All called</span>`
+               : `<span class="pill missed">${HOTELS.length-made} missed</span>`;
+    return `<div class="ac" data-n="${n}" style="--k:${k}"><div class="g4">${imgs.map(u=>`<img src="${u}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('')}</div>
+      <div class="ai"><b>${title}</b><small>${sub}</small></div>${pill}</div>`;
+  };
+  const days = aTab==='ongoing' ? [0,1,2,3,4,5,6] : [7,8,9];
+  document.getElementById('aList').innerHTML=days.map(card).join('');
+  document.getElementById('aOn').classList.toggle('on',aTab==='ongoing');
+  document.getElementById('aRes').classList.toggle('on',aTab==='results');
+  document.getElementById('aSub').textContent=`${PAST.length} days played`;
   document.querySelectorAll('#aList .ac').forEach(el=>el.onclick=()=>{
     const n=+el.dataset.n;
     if(n===0||n===1){ rTab=n===0?'today':'yest'; renderReturnHome(true); allc.classList.remove('show'); }
     else if(n===7){ buildResult(); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show'); }
+    else if(n>7) toast('Older results — coming soon');
     else {
       const k=PAST[n], mine=HOTELS.map((h,i)=>i<k?Math.round(h.now*(0.97+((i*7+n)%6)/100)/10)*10:null);
       openDetail(0,mine);
@@ -872,9 +892,10 @@ function openAllCalls(){
       document.getElementById('dLeft').textContent=`Result in ${7-n} days`;
     }
   });
-  document.getElementById('aList').scrollTop=0;
-  void allc.offsetWidth; allc.classList.add('show');
+  if(animate){ const l=document.getElementById('aList'); l.scrollTop=0; l.classList.remove('swap'); void l.offsetWidth; l.classList.add('swap'); }
 }
+document.getElementById('aOn').onclick=()=>{ if(aTab!=='ongoing'){ aTab='ongoing'; renderAllCalls(true); } };
+document.getElementById('aRes').onclick=()=>{ if(aTab!=='results'){ aTab='results'; renderAllCalls(true); } };
 document.getElementById('aBack').onclick=()=>allc.classList.remove('show');
 
 // ── Results: the round from 7 days ago is revealed ──
