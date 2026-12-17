@@ -169,6 +169,12 @@
   .wcard .wn b.g{color:#0F8A63}
   .wonp .btn{position:absolute;left:24px;right:24px;bottom:24px;width:auto;background:#FAFAF9;color:var(--ink);border-radius:16px}
   .wonp .btn:hover{background:#fff}
+  /* not won: no win card, no pop; every winner as a small card */
+  .wonp .wt p{display:none;font-size:14px;font-weight:500;opacity:.8;margin-top:8px}
+  .done.lost .wonp .wt p{display:block}
+  .done.lost .wcard{display:none}
+  .done.lost.p3 .wonp .wt b{animation:none}
+  .done.lost .wother{margin-top:32px}
 
   /* call detail — result mode */
   .wbadge{flex:none;align-self:flex-start;display:none;align-items:center;gap:5px;background:#FFF4D1;color:#8A5A00;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
@@ -324,7 +330,7 @@
   .rfoot p{font-size:12px;font-weight:500;line-height:16px;color:var(--ink);padding-bottom:6px}
 
   /* ── All calls (See all) ── */
-  .allc{position:absolute;inset:0;background:#FAFAF9;z-index:17;display:flex;flex-direction:column;padding-top:48px;
+  .allc{position:absolute;inset:0;background:#FAFAF9;z-index:16;display:flex;flex-direction:column;padding-top:48px;
         transform:translateX(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
   .allc.show{transform:none}
   .allc .dtop{padding:0 16px 12px}
@@ -456,7 +462,7 @@
     <canvas id="confetti"></canvas>
     <div class="wonp">
       <button class="wclose" id="wClose" aria-label="Close" style="--k:0"><svg width="18" height="18" viewBox="0 0 256 256"><path d="M64 64l128 128M192 64L64 192" stroke="#fff" stroke-width="22" stroke-linecap="round"/></svg></button>
-      <div class="wt" style="--k:0"><small>You won!</small><b id="wAmt"></b></div>
+      <div class="wt" style="--k:0"><small id="wLbl">You won!</small><b id="wAmt"></b><p id="wSub"></p></div>
       <div class="wcard" id="wCard" style="--k:1"></div>
       <div class="wother" id="wOther" style="--k:2"></div>
       <button class="btn" id="wDetails" style="--k:2">See call details</button>
@@ -694,7 +700,7 @@ let doneTimers=[];
 function openSummary(){
   done.classList.remove('res','p3');
   document.querySelector('.done .big').textContent='All prices locked!';
-  const fullDate = target.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+  const fullDate = target.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
   document.getElementById('doneSub').textContent=`Prices reveal on ${fullDate}. We'll tell you how close you got.`;
   orbit.innerHTML=HOTELS.map((h,i)=>{const t=TILES[i];
     return `<div class="tile" style="left:${t.dx-52}px;top:${t.dy-52}px;z-index:${t.z};--k:${i}"><div class="in">${imgTag(h)}</div></div>`}).join('');
@@ -734,7 +740,7 @@ function toList(){
     });
   }));
 }
-function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; stopConfetti(); done.classList.remove('show','p2','p3','res'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
+function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; stopConfetti(); done.classList.remove('show','p2','p3','res','lost'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
 function reset(){ calls=HOTELS.map(()=>null); closeSummary(); show(0); }
 // ── Call detail (live, simulated "day 3 of 7") ──
 const detail=document.getElementById('detail'), dBody=document.getElementById('dBody');
@@ -757,7 +763,7 @@ function renderDetail(i){
   document.querySelector('.dyou').classList.toggle('result',dMode==='result');
   document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
   if(dMode==='result') return renderResultDetail(i);
-  const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+  const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
   document.getElementById('dDate').textContent=d;
   document.getElementById('dLeft').textContent=`Result in ${7-L.day} days`;
   document.getElementById('gLeft').textContent=`Result in ${7-L.day} days`;
@@ -806,9 +812,9 @@ function drawGraph(L){
       <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>`}
     </g>
     <line x1="${x0}" x2="${x1}" y1="${AX}" y2="${AX}" stroke="#ECECEC"/>
-    ${DAYS===0&&!res?'':`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`}
+    ${DAYS===0&&!res?'':`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(RR.date):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`}
     ${res?'':`<text x="${tx}" y="${LB}" text-anchor="${DAYS===0?'start':'middle'}" font-size="11" font-weight="600" fill="#111827">Today</text>`}
-    <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):targetLabel}</text>`;
+    <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(new Date(RR.date.getTime()+7*864e5)):targetLabel}</text>`;
 }
 function openDetail(i,mine=calls,day=DAY){ buildLive(mine,day); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
@@ -956,13 +962,13 @@ function renderAllCalls(animate){
   document.querySelectorAll('#aList .ac').forEach(el=>el.onclick=()=>{
     const n=+el.dataset.n;
     if(n===0||n===1){ rTab=n===0?'today':'yest'; renderReturnHome(true); allc.classList.remove('show'); }
-    else if(n===7){ buildResult(); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show'); }
-    else if(n>7) toast('Older results — coming soon');
+    else if(n===7){ buildResult(WIN_ROUND); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show'); }
+    else if(n>7) openResults(lostRound(n));
     else {
       const k=PAST[n], mine=HOTELS.map((h,i)=>i<k?Math.round(h.now*(0.97+((i*7+n)%6)/100)/10)*10:null);
       openDetail(0,mine);
       const d=new Date(now); d.setDate(now.getDate()-n);
-      document.getElementById('dDate').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+      document.getElementById('dDate').textContent=d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
       document.getElementById('dLeft').textContent=`Result in ${7-n} days`;
     }
   });
@@ -983,61 +989,86 @@ const RES=[
   {final:16760, you:16520, close:16771, name:'Ishita'},
 ];
 const WIGGLE=[[1.03,1.01,1.02,.99,1.0,1.01,.995],[.98,1.0,.97,.99,1.01,.995,1.005],[1.02,1.04,1.01,.99,1.0,1.005,.99],[1.01,.99,1.0,1.02,1.01,.99,1.005]];
-function buildResult(){
-  dMode='result';
-  live=HOTELS.map((h,i)=>{ const r=RES[i];
+// the round being shown: the won round from the banner, or a no-win round from All calls → Results
+let RR={date:ROUND,res:RES,won:WON};
+const WIN_ROUND=RR;
+const LOST={   // your call's distance from the final (null = missed) · winning call's distance · price drift
+  8:{you:[120,-480,260,-730],win:[15,-30,8,-45],drift:[.985,1.02,.99,1.012],names:['Sneha','Rohan','Tara','Dev']},
+  9:{you:[-310,540,-390,null],win:[-22,12,40,-6],drift:[1.01,.975,1.02,.995],names:['Kavya','Aarav','Nikhil','Zoya']},
+};
+function lostRound(n){
+  const L=LOST[n], date=new Date(now); date.setDate(now.getDate()-n);
+  const res=HOTELS.map((h,i)=>{ const final=Math.round(h.now*L.drift[i]/10)*10;
+    return {final, you:L.you[i]===null?null:final+L.you[i], close:final+L.win[i], name:L.names[i]}; });
+  return {date,res,won:-1};
+}
+function buildResult(round=RR){
+  RR=round; dMode='result';
+  live=HOTELS.map((h,i)=>{ const r=RR.res[i];
     const series=WIGGLE[i].map(w=>Math.round(r.final*w/10)*10); series.push(r.final);
-    return {series,cur:r.final,you:r.you,close:r.close,name:r.name,won:i===WON};
+    return {series,cur:r.final,you:r.you,close:r.close,name:r.name,won:i===RR.won};
   });
 }
 function renderResultDetail(i){
   const h=HOTELS[i], L=live[i], off=Math.abs(L.you-L.cur), wOff=Math.abs(L.close-L.cur);
-  document.getElementById('dDate').textContent=ROUND.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+  document.getElementById('dDate').textContent=RR.date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
   document.getElementById('dLeft').textContent='Results are out';
   document.getElementById('gLeft').textContent=`Final ${fmt(L.cur)}`;
   document.getElementById('dName').textContent=h.name;
   { const im=document.getElementById('dImg'); im.onerror=()=>{ im.onerror=null; im.src=FALLBACK; }; im.src=h.img; }
   document.getElementById('dLoc').textContent=h.loc;
-  document.getElementById('dYou').textContent=fmt(L.you);
+  document.getElementById('dYou').textContent=L.you===null?'':fmt(L.you);
   document.getElementById('dWin').innerHTML = L.won ? `🏆 Won ${fmt(PRIZE)}` : '';
   document.getElementById('dCloseLbl').textContent = L.won ? 'Next closest call' : 'Winning call';
   document.getElementById('dAv').textContent=L.name[0];
   document.getElementById('dClose').textContent=`${fmt(L.close)} by ${L.name}`;
   document.getElementById('dTip').textContent = L.won
     ? `You won ${fmt(PRIZE)}! Your call was just ${fmt(off)} off the final price — the closest of everyone.`
+    : L.you===null ? `You missed this call. ${L.name} won with a call ${fmt(wOff)} off.`
     : `${L.name} won with a call ${fmt(wOff)} off. You were ${fmt(off)} away — better luck today!`;
   drawGraph(L);
   document.getElementById('dStrip').innerHTML=HOTELS.map((h,j)=>`<div class="thumb${j===i?' current':''}" data-j="${j}"><img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'"></div>`).join('');
   document.querySelectorAll('#dStrip .thumb').forEach(t=>t.onclick=()=>switchDetail(+t.dataset.j));
 }
-function openResults(){
+function openResults(round=WIN_ROUND){
   if(busy) return;
   closeSummary();
-  done.classList.add('res');
-  document.querySelector('.done .big').textContent=`${dm(ROUND)} calls`;
+  RR=round; const won=RR.won>=0, R=RR.res;
+  done.classList.add('res'); done.classList.toggle('lost',!won);
+  document.querySelector('.done .big').textContent=`${dm(RR.date)} calls`;
   orbit.innerHTML=HOTELS.map((h,i)=>{const t=TILES[i];
     return `<div class="tile" style="left:${t.dx-52}px;top:${t.dy-52}px;z-index:${t.z};--k:${i}"><div class="in">${imgTag(h)}</div></div>`}).join('');
-  const h=HOTELS[WON], r=RES[WON];
-  const resDay=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
-  document.getElementById('wAmt').textContent=fmt(PRIZE);
-  document.getElementById('wCard').innerHTML=`${imgTag(h).replace('tile-img','')}
-    <div class="wi"><b>${h.name}</b><small>${h.loc.split(',')[0]} · ${resDay}</small>
-      <div class="wn"><div><small>Final price</small><b>${fmt(r.final)}</b></div><div><small>Your call</small><b class="g">${fmt(r.you)}</b></div></div></div>`;
-  document.getElementById('wOther').innerHTML='<h3>Other winners</h3>'+HOTELS.map((h,i)=>i===WON?'':`<div class="rc">
+  if(won){
+    const h=HOTELS[RR.won], r=R[RR.won];
+    const resDay=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
+    document.getElementById('wLbl').textContent='You won!';
+    document.getElementById('wAmt').textContent=fmt(PRIZE);
+    document.getElementById('wCard').innerHTML=`${imgTag(h).replace('tile-img','')}
+      <div class="wi"><b>${h.name}</b><small>${h.loc.split(',')[0]} · ${resDay}</small>
+        <div class="wn"><div><small>Final price</small><b>${fmt(r.final)}</b></div><div><small>Your call</small><b class="g">${fmt(r.you)}</b></div></div></div>`;
+  } else {
+    // headline = your closest call of the round
+    const best=R.map((r,i)=>({i,off:r.you===null?Infinity:Math.abs(r.you-r.final)})).sort((a,b)=>a.off-b.off)[0];
+    RR.best=best.i;
+    document.getElementById('wLbl').textContent='No win this time';
+    document.getElementById('wAmt').textContent=`${fmt(best.off)} off`;
+    document.getElementById('wSub').textContent=`Your closest call was for ${HOTELS[best.i].name}`;
+  }
+  document.getElementById('wOther').innerHTML=`<h3>${won?'Other winners':'Winners'}</h3>`+HOTELS.map((h,i)=>i===RR.won?'':`<div class="rc">
       <img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">
-      <div class="ri"><b>${h.name}</b><small>${RES[i].name} · Final ${fmt(RES[i].final)}</small></div>
-      <span class="pill called">${PILL_LOCK}${fmt(RES[i].close)}</span></div>`).join('');
+      <div class="ri"><b>${h.name}</b><small>${R[i].name} · Final ${fmt(R[i].final)}</small></div>
+      <span class="pill called">${PILL_LOCK}${fmt(R[i].close)}</span></div>`).join('');
   document.getElementById('toast').classList.remove('show');
   orbit.style.display=''; orbit.classList.remove('spin');
   void done.offsetWidth; done.classList.add('show');
   // same collage as the end of a round: pop in → spin → shrink away into the win card
   doneTimers.push(setTimeout(()=>orbit.classList.add('spin'),850));
-  doneTimers.push(setTimeout(()=>{ orbit.classList.remove('spin'); done.classList.add('p3'); startConfetti(); },850+1200+250));
+  doneTimers.push(setTimeout(()=>{ orbit.classList.remove('spin'); done.classList.add('p3'); if(won) startConfetti(); },850+1200+250));
 }
-document.getElementById('rReveal').onclick=openResults;
+document.getElementById('rReveal').onclick=()=>openResults();
 document.getElementById('wClose').onclick=closeSummary;
 document.getElementById('wDetails').onclick=()=>{
-  buildResult(); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show');
+  buildResult(RR); renderDetail(RR.won>=0?RR.won:RR.best); void detail.offsetWidth; detail.classList.add('show');
   setTimeout(closeSummary,600);
 };
 
