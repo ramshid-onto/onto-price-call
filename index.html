@@ -230,6 +230,10 @@
   @keyframes fadein{to{opacity:1}}
   .dyou{padding:16px 15px}
   .dyou.missed #dYouRow,.dyou.missed #dVs{display:none}
+  .dyou.result .tipbox{background:none;padding:0;margin-top:14px;justify-content:center}
+  .dyou.result .tipbox>svg,.dyou.result #dTip{display:none}
+  .dyou.result .tiptx{flex:none}
+  .dyou.result .lblink{margin-top:0;padding:6px 8px}
   .who{display:flex;gap:16px;align-items:center}
   .who small{display:block;font-size:14px;color:var(--muted)}
   .who b{display:block;font-size:16px;font-weight:600;margin-top:4px}
@@ -672,6 +676,7 @@ function renderDetail(i){
   dSel=i; const h=HOTELS[i], L=live[i], missed=L.you===null;
   document.querySelector('.dyou').classList.toggle('missed',missed);
   document.querySelector('.dyou').classList.toggle('won',!!L.won);
+  document.querySelector('.dyou').classList.toggle('result',dMode==='result');
   document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
   if(dMode==='result') return renderResultDetail(i);
   const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
@@ -698,7 +703,9 @@ function renderDetail(i){
 function drawGraph(L){
   const x0=18,x1=345, X=d=>x0+(x1-x0)*d/7, res=dMode==='result', DAYS=L.series.length-1;
   const vals=L.you===null?[...L.series]:[...L.series,L.you], lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*.15||200;
-  const Y=v=>150-(v-(lo-pad))/((hi+pad)-(lo-pad))*110;     // plot band y 40..150
+  const yb=res?104:150, yh=res?64:110, AX=res?122:211, LB=AX+18;   // plot band bottom/height, axis, labels
+  const Y=v=>yb-(v-(lo-pad))/((hi+pad)-(lo-pad))*yh;
+  document.getElementById('gSvg').setAttribute('viewBox',`0 24 361 ${res?124:212}`);
   let path=`M${X(0)} ${Y(L.series[0])}`;
   for(let d=1;d<=DAYS;d++) path+=` H${X(d)} V${Y(L.series[d])}`;
   if(!res) path+=` H${X(DAYS)+4}`;
@@ -712,15 +719,15 @@ function drawGraph(L){
   document.getElementById('gSvg').innerHTML=`${youLine}
     <path class="line" d="${path}" pathLength="1" fill="none" stroke="#C4C4C4" stroke-width="3" stroke-linejoin="round"/>
     <g class="tip">
-      <line x1="${tx}" x2="${tx}" y1="${ty}" y2="172" stroke="#D1D5DB" stroke-width="1.2"/>
+      ${res?'':`<line x1="${tx}" x2="${tx}" y1="${ty}" y2="172" stroke="#D1D5DB" stroke-width="1.2"/>`}
       <circle cx="${tx}" cy="${ty}" r="11" fill="#111827" opacity=".14"/><circle cx="${tx}" cy="${ty}" r="5" fill="#111827"/>
-      <rect x="${bx}" y="172" width="78" height="30" rx="8" fill="#fff" stroke="#D6D6D6"/>
-      <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>
+      ${res?'':`<rect x="${bx}" y="172" width="78" height="30" rx="8" fill="#fff" stroke="#D6D6D6"/>
+      <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>`}
     </g>
-    <line x1="${x0}" x2="${x1}" y1="211" y2="211" stroke="#ECECEC"/>
-    <text x="${x0}" y="229" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>
-    ${res?'':`<text x="${tx}" y="229" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">Today</text>`}
-    <text x="${x1}" y="229" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):targetLabel}</text>`;
+    <line x1="${x0}" x2="${x1}" y1="${AX}" y2="${AX}" stroke="#ECECEC"/>
+    <text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>
+    ${res?'':`<text x="${tx}" y="${LB}" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">Today</text>`}
+    <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):targetLabel}</text>`;
 }
 function openDetail(i,mine=calls){ buildLive(mine); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
