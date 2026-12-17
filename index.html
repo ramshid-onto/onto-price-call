@@ -144,7 +144,13 @@
   .done.p3 .wonp{pointer-events:auto}
   .wonp>*{opacity:0;transform:translateY(36px)}
   .done.p3 .wonp>*{opacity:1;transform:none;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.35s + var(--k)*.1s)}
-  .wonp .wt{margin-top:230px;text-align:center}
+  .wonp .wt{margin-top:112px;text-align:center}
+  .wother{width:100%;margin-top:28px}
+  .wother h3{font-size:14px;font-weight:700;opacity:.8;margin:0 4px 10px}
+  .wother .rc{padding:8px 12px 8px 8px;margin-bottom:8px;cursor:default;color:var(--ink)}
+  .wother .rc img{width:44px;height:44px;border-radius:10px}
+  .wother .rc .ri b{font-size:14px;line-height:18px}
+  .wother .rc .ri small{margin-top:2px}
   .wonp .wt small{display:block;font-size:20px;font-weight:700;opacity:.7}
   .wonp .wt b{display:block;font-size:44px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
   .done.p3 .wonp .wt b{animation:pop .6s cubic-bezier(.3,1.6,.5,1) .55s both}
@@ -387,6 +393,7 @@
     <div class="wonp">
       <div class="wt" style="--k:0"><small>You won!</small><b id="wAmt"></b></div>
       <div class="wcard" id="wCard" style="--k:1"></div>
+      <div class="wother" id="wOther" style="--k:2"></div>
       <button class="btn" id="wDetails" style="--k:2">See call details</button>
     </div>
   </div>
@@ -910,6 +917,10 @@ function openResults(){
   document.getElementById('wCard').innerHTML=`${imgTag(h).replace('tile-img','')}
     <div class="wi"><b>${h.name}</b><small>${h.loc.split(',')[0]} · ${resDay}</small>
       <div class="wn"><div><small>Final price</small><b>${fmt(r.final)}</b></div><div><small>Your call</small><b class="g">${fmt(r.you)}</b></div></div></div>`;
+  document.getElementById('wOther').innerHTML='<h3>Other winners</h3>'+HOTELS.map((h,i)=>i===WON?'':`<div class="rc">
+      <img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">
+      <div class="ri"><b>${h.name}</b><small>${RES[i].name} · Final ${fmt(RES[i].final)}</small></div>
+      <span class="pill called">${PILL_LOCK}${fmt(RES[i].close)}</span></div>`).join('');
   document.getElementById('toast').classList.remove('show');
   orbit.style.display=''; orbit.classList.remove('spin');
   void done.offsetWidth; done.classList.add('show');
