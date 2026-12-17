@@ -238,6 +238,42 @@
   .detail .strip{margin-top:auto}
   .detail .thumb{cursor:pointer}
 
+
+  /* ── Return home: Price calls (Today / Yesterday) ── */
+  .rhome{position:absolute;inset:0;background:#FAFAF9;z-index:16;display:flex;flex-direction:column;padding-top:56px;
+         transform:translateY(100%);transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+  .rhome.show{transform:none}
+  .rhome>*{opacity:0;transform:translateY(28px)}
+  .rhome.show>*{opacity:1;transform:none;transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.2s + var(--k)*.08s)}
+  .rhome h1{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:32px;padding:0 16px}
+  .rtabs{display:flex;align-items:center;justify-content:space-between;margin:42px 20px 12px}
+  .rtabs .tb{display:flex;gap:16px}
+  .rtabs button{border:0;background:none;padding:0;font:800 18px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em;color:var(--ink);opacity:.3;cursor:pointer;transition:opacity .2s}
+  .rtabs button.on{opacity:1;cursor:default}
+  .rtabs a{font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+  .rlist{display:flex;flex-direction:column;gap:10px;padding:0 20px 24px;overflow-y:auto;flex:1;min-height:0;scrollbar-width:none}
+  .rlist::-webkit-scrollbar{display:none}
+  .rlist.swap>*{animation:rswap .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*.05s)}
+  @keyframes rswap{from{opacity:0;transform:translateY(14px)}}
+  .rc{flex:none;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;background:#fff;border:.8px solid rgba(0,0,0,.12);border-radius:18px;cursor:pointer;
+      box-shadow:0 6px 11px rgba(0,0,0,.07),0 1.8px 3.3px rgba(0,0,0,.05),0 .75px 1.4px rgba(0,0,0,.04);transition:transform .1s}
+  .rc:active{transform:scale(.985)}
+  .rc img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:#D9D9D9}
+  .rc .ri{flex:1;min-width:0}
+  .rc .ri b{display:block;font-size:15px;font-weight:700;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rc .ri small{display:block;font-size:12px;font-weight:500;color:#6B7380;margin-top:3px;white-space:nowrap}
+  .pill{flex:none;display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+  .pill.called{background:#E4F7F1;color:#0F8A63}
+  .pill.missed{border:1px dashed #CCD1DB;color:#6B7380}
+  .rc.miss{box-shadow:none;cursor:default}
+  .rc.miss img{filter:grayscale(1)}
+  .rfoot{flex:none;padding:0 16px 28px;text-align:center}
+  .rfoot .countdown{height:auto;margin-bottom:10px;gap:4px;font-size:12px;color:#BF331F}
+  .rfoot .countdown b{font-size:14px}
+  .rfoot .countdown .dot{display:none}
+  .rfoot .btn{background:#0F8A63;border-radius:16px}
+  .rfoot p{font-size:12px;font-weight:500;line-height:16px;color:var(--ink);padding-bottom:6px}
+
   /* ── Leaderboard ── */
   .lb{position:absolute;inset:0;background:var(--bg);z-index:22;display:flex;flex-direction:column;padding-top:48px;
       transform:translateY(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -273,7 +309,7 @@
 <body>
 <div class="phone">
   <div class="header">
-    <button class="icon-btn" aria-label="Back" onclick="toast('Back — not wired in this prototype')">
+    <button class="icon-btn" aria-label="Back" onclick="openReturnHome('today')">
       <svg width="20" height="20" viewBox="0 0 256 256"><path d="M160 208 80 128l80-80" fill="none" stroke="#111827" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="title"><h1>Today's calls</h1><p id="today"></p></div>
@@ -323,6 +359,15 @@
     </div>
     <div class="sec" style="--k:2"><h2>Your calls</h2></div>
     <div class="calls" id="calls" style="--k:3"></div>
+  </div>
+  <div class="rhome" id="rhome">
+    <h1 style="--k:0">Price calls</h1>
+    <div class="rtabs" style="--k:1">
+      <div class="tb"><button id="tabToday" class="on">Today</button><button id="tabYest">Yesterday</button></div>
+      <a id="rSeeAll">See all</a>
+    </div>
+    <div class="rlist" id="rList" style="--k:2"></div>
+    <div class="rfoot" id="rFoot" style="--k:3"></div>
   </div>
   <div class="detail" id="detail">
     <div class="dtop">
@@ -498,6 +543,7 @@ function tick(){
   let s=Math.max(0,Math.floor((m-n)/1000));
   const p=x=>String(x).padStart(2,'0');
   document.getElementById('cd').textContent=`${p(Math.floor(s/3600))}:${p(Math.floor(s%3600/60))}:${p(s%60)}`;
+  document.querySelectorAll('.rcd').forEach(e=>e.textContent=document.getElementById('cd').textContent);
 }
 setInterval(tick,1000); tick();
 
@@ -680,6 +726,62 @@ function tickHome(){
 }
 setInterval(tickHome,1000); tickHome();
 document.getElementById('continueBtn').onclick=openHome;
+
+// ── Return home: Price calls — Today (live game state) / Yesterday (simulated) ──
+const rhome=document.getElementById('rhome'), rList=document.getElementById('rList'), rFoot=document.getElementById('rFoot');
+const PILL_LOCK='<svg width="13" height="13" viewBox="0 0 256 256"><rect x="40" y="96" width="176" height="120" rx="12" fill="none" stroke="currentColor" stroke-width="20"/><path d="M88 96V64a40 40 0 0 1 80 0v32" fill="none" stroke="currentColor" stroke-width="20"/></svg>';
+const dm = d => d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+// yesterday: two calls locked, two missed (fixed so the demo is stable)
+const YEST = HOTELS.map((h,i)=>({now:Math.round(h.now*[1.0065,1.0106,1.0042,1.0065][i]/10)*10, call:[null,42773,14329,null][i]}));
+let rTab='today';
+function openReturnHome(tab){
+  if(busy) return;
+  rTab=tab||'today'; renderReturnHome(false);
+  void rhome.offsetWidth; rhome.classList.add('show');
+}
+function renderReturnHome(animate){
+  document.getElementById('tabToday').classList.toggle('on',rTab==='today');
+  document.getElementById('tabYest').classList.toggle('on',rTab==='yest');
+  const img=h=>`<img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`;
+  const pill=c=>c!==null?`<span class="pill called">${PILL_LOCK}${fmt(c)}</span>`:'';
+  let rows;
+  if(rTab==='today'){
+    rows=HOTELS.map((h,i)=>({i,h,sub:`Today ${fmt(h.now)}`,call:calls[i],miss:false}));
+  } else {
+    const res=new Date(now); res.setDate(now.getDate()+6);
+    rows=HOTELS.map((h,i)=>({i,h,sub:`Now ${fmt(YEST[i].now)} · Result ${dm(res)}`,call:YEST[i].call,miss:YEST[i].call===null}))
+               .sort((a,b)=>a.miss-b.miss);              // called first, missed last
+  }
+  rList.innerHTML=rows.map((r,k)=>`<div class="rc${r.miss?' miss':''}" data-i="${r.i}" style="--k:${k}">${img(r.h)}
+      <div class="ri"><b>${r.h.name}</b><small>${r.sub}</small></div>
+      ${r.miss?'<span class="pill missed">Missed</span>':pill(r.call)}</div>`).join('');
+  rList.querySelectorAll('.rc').forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.i;
+    if(rTab==='today') backToGame(i);
+    else if(YEST[i].call===null) toast('You missed this call');
+    else { openDetailWith(i,YEST[i].call); }
+  });
+  const left=calls.filter(c=>c===null).length;
+  if(rTab==='today' && left>0){
+    rFoot.innerHTML=`<div class="countdown">Only <b class="rcd"></b> left</div>
+      <button class="btn" id="rCallBtn">Call ${left} hotel${left===1?'':'s'}</button>`;
+    document.getElementById('rCallBtn').onclick=()=>backToGame(calls.findIndex(c=>c===null));
+    tick();
+  } else {
+    const days=rTab==='today'?7:6;
+    rFoot.innerHTML=`<p>${days} more days for results!</p>`;
+  }
+  if(animate){ rList.classList.remove('swap'); void rList.offsetWidth; rList.classList.add('swap'); }
+}
+function backToGame(i){
+  rhome.classList.remove('show');
+  if(i!==current) setTimeout(()=>go(i),200);
+}
+// detail screen for a past call that isn't part of today's game state
+function openDetailWith(i,you){ buildLive(); live[i].you=you; renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
+document.getElementById('tabToday').onclick=()=>{ if(rTab!=='today'){ rTab='today'; renderReturnHome(true); } };
+document.getElementById('tabYest').onclick=()=>{ if(rTab!=='yest'){ rTab='yest'; renderReturnHome(true); } };
+document.getElementById('rSeeAll').onclick=()=>toast('All calls — coming soon');
 
 show(0);
 </script>
