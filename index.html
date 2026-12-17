@@ -65,12 +65,12 @@
   .band{transition:background .35s}
   .picker.locked .band{background:var(--green)}
 
-  /* lock sequence: shimmer sweep → other digits fade → band turns green + digits pop */
+  /* lock sequence: band turns green + digits pop → locks flash over the digits on green and stay → next hotel */
   .wheel::after{content:"";position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;border-radius:12px;z-index:2;pointer-events:none;
     background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;background-position:150% 0;opacity:0}
-  .picker.locking .wheel::after{opacity:1;animation:shine .45s ease-in-out 3}
+  .picker.locking .wheel::after{opacity:1;animation:shine .675s ease-in-out 1 both}
   @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
-  .picker.locking .band{animation:glow .45s ease-in-out 3}
+  .picker.locking .band{animation:glow .675s ease-in-out 1}
   /* lock icons flash over every digit while the digits shimmer, then fly off and the digits pop back */
   .locks{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;padding:0 2px;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
   .locks span{width:52px;display:grid;place-items:center;opacity:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
@@ -89,6 +89,7 @@
   .picker.locked .d:not(.on){opacity:0;transform:scale(.8)}
   .picker.locked .d.on{animation:pop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*70ms) both}
   @keyframes pop{40%{transform:scale(1.18)}}
+  .picker.locked.locking .d.on{animation:digShim 1.4s ease-in-out calc(var(--i)*90ms) both}
   .btn.busy{cursor:wait;background:linear-gradient(100deg,var(--green) 30%,#3FBF8E 50%,var(--green) 70%);background-size:300% 100%;animation:shine 1.1s linear infinite}
 
   /* page change: content lifts out, next hotel rises in */
@@ -698,16 +699,21 @@ document.getElementById('lockBtn').onclick=()=>{
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
   setWheel(v,false);                       // snap columns exactly onto the chosen digits
   b.textContent='Locking your call…'; b.classList.add('busy');
-  p.classList.add('locking');              // shimmer sweeps across the price
+  // 1) green first: band + label turn green, other digits vanish, chosen digits pop
+  p.classList.add('locked');
+  document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
+  document.getElementById('pLabel').classList.add('locked');
+  // 2) then the lock animation plays on the green band (shimmer + lock icons over each digit)
   lockTimers.push(setTimeout(()=>{
-    calls[current]=v;
-    p.classList.remove('locking'); p.classList.add('locked','reveal');   // locks fly off, band goes green, digits pop back
-    document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
-    document.getElementById('pLabel').classList.add('locked');
-    b.classList.remove('busy'); updateBtn(); renderStrip();
-    const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
-    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1300));
-  },1450));
+    p.classList.add('locking');
+    // 3) the locks are the last thing shown: they stay on the green band, then on to the next hotel
+    lockTimers.push(setTimeout(()=>{
+      calls[current]=v;
+      b.classList.remove('busy'); updateBtn(); renderStrip();
+      const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
+      lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },500));
+    },1450));
+  },700));
 };
 
 // countdown to midnight
