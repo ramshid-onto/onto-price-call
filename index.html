@@ -133,7 +133,40 @@
   .big{position:absolute;left:0;right:0;top:489px;text-align:center;font-size:32px;font-weight:800;letter-spacing:-.02em;
        opacity:0;transform:translateY(16px);transition:opacity .4s .55s,transform .5s .55s cubic-bezier(.2,.8,.2,1)}
   .done.show .big{opacity:1;transform:none}
-  .done.p2 .big{opacity:0;transform:translateY(-24px);transition:opacity .25s,transform .3s}
+  .done.p2 .big,.done.p3 .big{opacity:0;transform:translateY(-24px);transition:opacity .25s,transform .3s}
+
+  /* results reveal → "You won" */
+  .done.res{z-index:17}
+  .done.res .list,.done.res #continueBtn{display:none}
+  .done.p3 .orbit{transform:scale(.3);opacity:0;transition:transform .5s cubic-bezier(.6,0,.4,1),opacity .4s .1s}
+  #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .wonp{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:0 24px;pointer-events:none}
+  .done.p3 .wonp{pointer-events:auto}
+  .wonp>*{opacity:0;transform:translateY(36px)}
+  .done.p3 .wonp>*{opacity:1;transform:none;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.35s + var(--k)*.1s)}
+  .wonp .wt{margin-top:230px;text-align:center}
+  .wonp .wt small{display:block;font-size:20px;font-weight:700;opacity:.7}
+  .wonp .wt b{display:block;font-size:44px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+  .done.p3 .wonp .wt b{animation:pop .6s cubic-bezier(.3,1.6,.5,1) .55s both}
+  .wcard{margin-top:24px;width:100%;background:#fff;color:var(--ink);border-radius:20px;padding:16px;display:flex;gap:16px;
+         box-shadow:0 8px 13px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.04),0 3px 4px rgba(0,0,0,.04)}
+  .wcard img{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:#D9D9D9}
+  .wcard .wi{flex:1;min-width:0}
+  .wcard .wi>b{display:block;font-size:18px;font-weight:700;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wcard .wi>small{display:block;font-size:12px;font-weight:500;color:#6B7380;margin-top:4px}
+  .wcard .wn{display:flex;gap:32px;margin-top:16px}
+  .wcard .wn small{display:block;font-size:12px;font-weight:500;color:#6B7380}
+  .wcard .wn b{display:block;font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  .wcard .wn b.g{color:#0F8A63}
+  .wonp .btn{position:absolute;left:24px;right:24px;bottom:24px;width:auto;background:#FAFAF9;color:var(--ink);border-radius:16px}
+  .wonp .btn:hover{background:#fff}
+
+  /* call detail — result mode */
+  .wbadge{flex:none;align-self:flex-start;display:none;align-items:center;gap:5px;background:#FFF4D1;color:#8A5A00;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
+  .dyou.won .wbadge{display:flex}
+  .av.crown{position:relative}
+  .av.crown::after{content:"";position:absolute;top:-9px;left:50%;width:18px;height:12px;margin-left:-9px;
+    background:#F5B301;clip-path:polygon(0 100%,0 20%,25% 60%,50% 0,75% 60%,100% 20%,100% 100%)}
 
   /* flying thumbnails between phases */
   .fly{position:absolute;z-index:3;border-radius:16px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.18);
@@ -330,6 +363,12 @@
       <div class="rows" id="doneRows"></div>
     </div>
     <button class="btn light" id="continueBtn">Continue</button>
+    <canvas id="confetti"></canvas>
+    <div class="wonp">
+      <div class="wt" style="--k:0"><small>You won!</small><b id="wAmt"></b></div>
+      <div class="wcard" id="wCard" style="--k:1"></div>
+      <button class="btn" id="wDetails" style="--k:2">See call details</button>
+    </div>
   </div>
   <div class="rhome" id="rhome">
     <h1 style="--k:0">Price calls</h1>
@@ -358,7 +397,7 @@
         <svg id="gSvg" viewBox="0 24 361 212"></svg>
       </div>
       <div class="dcard dyou">
-        <div class="who" id="dYouRow"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div></div>
+        <div class="who" id="dYouRow"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div><span class="wbadge" id="dWin"></span></div>
         <div class="vs" id="dVs"><span>vs</span></div>
         <div class="who"><div class="av other" id="dAv"></div><div><small id="dCloseLbl">Current close call</small><b id="dClose"></b></div></div>
         <div class="tipbox">
@@ -379,7 +418,7 @@
         </button>
         <div class="dt"><b>Leaderboard</b><small id="lbHotel"></small></div>
       </div>
-      <div class="sum"><div><small>Price today</small><b id="lbNow"></b></div><div style="text-align:right"><small>Players</small><b id="lbCount"></b></div></div>
+      <div class="sum"><div><small id="lbNowLbl">Price today</small><b id="lbNow"></b></div><div style="text-align:right"><small>Players</small><b id="lbCount"></b></div></div>
     </div>
     <div class="lblist" id="lbList"></div>
     <div class="mine" id="mine"></div>
@@ -530,6 +569,8 @@ const done=document.getElementById('done'), orbit=document.getElementById('orbit
 const imgTag = h => `<img class="tile-img" src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`;
 let doneTimers=[];
 function openSummary(){
+  done.classList.remove('res','p3');
+  document.querySelector('.done .big').textContent='All prices locked!';
   const fullDate = target.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
   document.getElementById('doneSub').textContent=`Prices reveal on ${fullDate}. We'll tell you how close you got.`;
   orbit.innerHTML=HOTELS.map((h,i)=>{const t=TILES[i];
@@ -570,13 +611,15 @@ function toList(){
     });
   }));
 }
-function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; done.classList.remove('show','p2'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
+function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; stopConfetti(); done.classList.remove('show','p2','p3','res'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
 function reset(){ calls=HOTELS.map(()=>null); closeSummary(); show(0); }
 // ── Call detail (live, simulated "day 3 of 7") ──
 const detail=document.getElementById('detail'), dBody=document.getElementById('dBody');
 const DAY=3, NAMES=['Arun','Meera','Kabir','Ishita'];
 let live=null, dSel=0;
+let dMode='live';
 function buildLive(mine){
+  dMode='live';
   live=HOTELS.map((h,i)=>{
     const series=[h.now]; for(let d=1;d<=DAY;d++) series.push(Math.round(series[d-1]*(0.94+Math.random()*0.12)/10)*10);
     const cur=series[DAY], gap=Math.round(20+Math.random()*120);
@@ -587,6 +630,9 @@ function buildLive(mine){
 function renderDetail(i){
   dSel=i; const h=HOTELS[i], L=live[i], missed=L.you===null;
   document.querySelector('.dyou').classList.toggle('missed',missed);
+  document.querySelector('.dyou').classList.toggle('won',!!L.won);
+  document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
+  if(dMode==='result') return renderResultDetail(i);
   const d=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
   document.getElementById('dDate').textContent=d;
   document.getElementById('dLeft').textContent=`Result in ${7-DAY} days`;
@@ -608,29 +654,31 @@ function renderDetail(i){
   document.querySelectorAll('#dStrip .thumb').forEach(t=>t.onclick=()=>switchDetail(+t.dataset.j));
 }
 function drawGraph(L){
-  const x0=18,x1=345, X=d=>x0+(x1-x0)*d/7;
+  const x0=18,x1=345, X=d=>x0+(x1-x0)*d/7, res=dMode==='result', DAYS=L.series.length-1;
   const vals=L.you===null?[...L.series]:[...L.series,L.you], lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*.15||200;
   const Y=v=>150-(v-(lo-pad))/((hi+pad)-(lo-pad))*110;     // plot band y 40..150
   let path=`M${X(0)} ${Y(L.series[0])}`;
-  for(let d=1;d<=DAY;d++) path+=` H${X(d)} V${Y(L.series[d])}`;
-  path+=` H${X(DAY)+4}`;
-  const tx=X(DAY), ty=Y(L.cur), cy=Y(L.you);
+  for(let d=1;d<=DAYS;d++) path+=` H${X(d)} V${Y(L.series[d])}`;
+  if(!res) path+=` H${X(DAYS)+4}`;
+  const tx=X(DAYS), ty=Y(L.cur), cy=Y(L.you);
+  const px = res ? x0 : x1-47, lx1 = res ? x0+48 : x0, lx2 = res ? x1 : x1-48;
   const youLine = L.you===null ? '' : `
-    <line x1="${x0}" x2="${x1-48}" y1="${cy}" y2="${cy}" stroke="#128A5E" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
-    <rect x="${x1-47}" y="${cy-12.5}" width="47" height="25" rx="12.5" fill="#fff" stroke="#128A5E"/>
-    <text x="${x1-23.5}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#128A5E">You</text>`;
+    <line x1="${lx1}" x2="${lx2}" y1="${cy}" y2="${cy}" stroke="#128A5E" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
+    <rect x="${px}" y="${cy-12.5}" width="47" height="25" rx="12.5" fill="#fff" stroke="#128A5E"/>
+    <text x="${px+23.5}" y="${cy+4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#128A5E">You</text>`;
+  const bx = Math.min(tx-39, 361-80);
   document.getElementById('gSvg').innerHTML=`${youLine}
     <path class="line" d="${path}" pathLength="1" fill="none" stroke="#C4C4C4" stroke-width="3" stroke-linejoin="round"/>
     <g class="tip">
       <line x1="${tx}" x2="${tx}" y1="${ty}" y2="172" stroke="#D1D5DB" stroke-width="1.2"/>
       <circle cx="${tx}" cy="${ty}" r="11" fill="#111827" opacity=".14"/><circle cx="${tx}" cy="${ty}" r="5" fill="#111827"/>
-      <rect x="${tx-39}" y="172" width="78" height="30" rx="8" fill="#fff" stroke="#D6D6D6"/>
-      <text x="${tx}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>
+      <rect x="${bx}" y="172" width="78" height="30" rx="8" fill="#fff" stroke="#D6D6D6"/>
+      <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>
     </g>
     <line x1="${x0}" x2="${x1}" y1="211" y2="211" stroke="#ECECEC"/>
-    <text x="${x0}" y="229" font-size="11" fill="#6B7280">${now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>
-    <text x="${tx}" y="229" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">Today</text>
-    <text x="${x1}" y="229" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${targetLabel}</text>`;
+    <text x="${x0}" y="229" font-size="11" fill="#6B7280">${res?dm(ROUND):now.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>
+    ${res?'':`<text x="${tx}" y="229" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">Today</text>`}
+    <text x="${x1}" y="229" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(now):targetLabel}</text>`;
 }
 function openDetail(i,mine=calls){ buildLive(mine); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
@@ -651,10 +699,13 @@ const FIRST=['Aarav','Diya','Rohan','Ananya','Vikram','Sneha','Arjun','Priya','K
 const LAST='ABCDGJKMNPRSTV';
 function openLeaderboard(){
   const h=HOTELS[dSel], L=live[dSel], n=286;
+  const best=Math.min(Math.abs(L.close-L.cur), L.you===null?Infinity:Math.abs(L.you-L.cur));
   const players=[{name:`${L.name} ${LAST[13]}.`,amt:L.close}];
   for(let k=1;k<n;k++){
     const spread=(Math.random()+Math.random()+Math.random()-1.5)*0.16;    // rough bell curve around today's price
-    players.push({name:`${FIRST[k%FIRST.length]} ${LAST[Math.floor(k/FIRST.length)%LAST.length]}.`,amt:Math.round(L.cur*(1+spread)/10)*10});
+    let amt=Math.round(L.cur*(1+spread)/10)*10;
+    if(Math.abs(amt-L.cur)<=best) amt=L.cur+(Math.random()<.5?-1:1)*(best+10+Math.round(Math.random()*40));
+    players.push({name:`${FIRST[k%FIRST.length]} ${LAST[Math.floor(k/FIRST.length)%LAST.length]}.`,amt});
   }
   if(L.you!==null) players.push({name:'You',amt:L.you,me:true});
   players.forEach(p=>p.off=Math.abs(p.amt-L.cur));
@@ -663,9 +714,10 @@ function openLeaderboard(){
   document.getElementById('mine').style.display = L.you===null ? 'none' : '';
   document.getElementById('lbHotel').textContent=h.name;
   document.getElementById('lbNow').textContent=fmt(L.cur);
+  document.getElementById('lbNowLbl').textContent = dMode==='result' ? 'Final price' : 'Price today';
   document.getElementById('lbCount').textContent=players.length;
   const row=(p,i)=>`<div class="lr${p.me?' me':''}"><div class="rk${i<3?' top':''}">${i+1}</div><div class="av">${p.me?'H':p.name[0]}</div>
-      <div class="nm"><b>${p.name}</b><small>${p.off===0?'Spot on':fmt(p.off)+' off'}</small></div><div class="amt">${fmt(p.amt)}</div></div>`;
+      <div class="nm"><b>${p.name}</b><small>${dMode==='result'&&i===0?'Won '+fmt(PRIZE)+' · ':''}${p.off===0?'Spot on':fmt(p.off)+' off'}</small></div><div class="amt">${fmt(p.amt)}</div></div>`;
   document.getElementById('lbList').innerHTML=players.map(row).join('')+`<div class="lbmore">Ranked by how close each call is to today's price</div>`;
   if(L.you!==null) document.getElementById('mine').innerHTML=`<div class="rk">#${myRank}</div><div class="av">H</div>
       <div class="nm"><b>Your call</b><small>${fmt(L.you-L.cur>=0?L.you-L.cur:L.cur-L.you)} off · top ${Math.max(1,Math.round(myRank/players.length*100))}%</small></div><div class="amt">${fmt(L.you)}</div>`;
@@ -692,7 +744,6 @@ let rTab='today';
   document.getElementById('rBanDate').textContent=`${dm(d)} calls`;
   const POS=[[0,12,8],[37,0,-6],[16,43,-4],[46,43,6]];
   document.getElementById('rBanPh').innerHTML=HOTELS.map((h,i)=>`<img src="${h.img}" alt="" style="left:${POS[i][0]}px;top:${POS[i][1]}px;transform:rotate(${POS[i][2]}deg);z-index:${i}" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('');
-  document.getElementById('rReveal').onclick=()=>toast('Results reveal — coming next');
 })();
 function openReturnHome(tab){
   if(busy) return;
@@ -740,6 +791,102 @@ function backToGame(i){
 document.getElementById('tabToday').onclick=()=>{ if(rTab!=='today'){ rTab='today'; renderReturnHome(true); } };
 document.getElementById('tabYest').onclick=()=>{ if(rTab!=='yest'){ rTab='yest'; renderReturnHome(true); } };
 document.getElementById('rSeeAll').onclick=()=>toast('All calls — coming soon');
+
+// ── Results: the round from 7 days ago is revealed ──
+const ROUND=new Date(now); ROUND.setDate(now.getDate()-7);
+const PRIZE=4000, WON=0;
+// final price · your call · closest other call (winner, or runner-up when you won)
+const RES=[
+  {final:18400, you:18396, close:18420, name:'Meera'},
+  {final:42950, you:43620, close:42938, name:'Arun'},
+  {final:14180, you:14329, close:14175, name:'Kabir'},
+  {final:16760, you:16520, close:16771, name:'Ishita'},
+];
+const WIGGLE=[[1.03,1.01,1.02,.99,1.0,1.01,.995],[.98,1.0,.97,.99,1.01,.995,1.005],[1.02,1.04,1.01,.99,1.0,1.005,.99],[1.01,.99,1.0,1.02,1.01,.99,1.005]];
+function buildResult(){
+  dMode='result';
+  live=HOTELS.map((h,i)=>{ const r=RES[i];
+    const series=WIGGLE[i].map(w=>Math.round(r.final*w/10)*10); series.push(r.final);
+    return {series,cur:r.final,you:r.you,close:r.close,name:r.name,won:i===WON};
+  });
+}
+function renderResultDetail(i){
+  const h=HOTELS[i], L=live[i], off=Math.abs(L.you-L.cur), wOff=Math.abs(L.close-L.cur);
+  document.getElementById('dDate').textContent=ROUND.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+  document.getElementById('dLeft').textContent='Results are out';
+  document.getElementById('gLeft').textContent=`Final ${fmt(L.cur)}`;
+  document.getElementById('dName').textContent=h.name;
+  document.getElementById('dLoc').textContent=h.loc;
+  document.getElementById('dYou').textContent=fmt(L.you);
+  document.getElementById('dWin').innerHTML = L.won ? `🏆 Won ${fmt(PRIZE)}` : '';
+  document.getElementById('dCloseLbl').textContent = L.won ? 'Next closest call' : 'Winning call';
+  document.getElementById('dAv').textContent=L.name[0];
+  document.getElementById('dClose').textContent=`${fmt(L.close)} by ${L.name}`;
+  document.getElementById('dTip').textContent = L.won
+    ? `You won ${fmt(PRIZE)}! Your call was just ${fmt(off)} off the final price — the closest of everyone.`
+    : `${L.name} won with a call ${fmt(wOff)} off. You were ${fmt(off)} away — better luck today!`;
+  drawGraph(L);
+  document.getElementById('dStrip').innerHTML=HOTELS.map((h,j)=>`<div class="thumb${j===i?' current':''}" data-j="${j}"><img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'"></div>`).join('');
+  document.querySelectorAll('#dStrip .thumb').forEach(t=>t.onclick=()=>switchDetail(+t.dataset.j));
+}
+function openResults(){
+  if(busy) return;
+  closeSummary();
+  done.classList.add('res');
+  document.querySelector('.done .big').textContent=`${dm(ROUND)} calls`;
+  orbit.innerHTML=HOTELS.map((h,i)=>{const t=TILES[i];
+    return `<div class="tile" style="left:${t.dx-52}px;top:${t.dy-52}px;z-index:${t.z};--k:${i}"><div class="in">${imgTag(h)}</div></div>`}).join('');
+  const h=HOTELS[WON], r=RES[WON];
+  const resDay=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)/,'$1,');
+  document.getElementById('wAmt').textContent=fmt(PRIZE);
+  document.getElementById('wCard').innerHTML=`${imgTag(h).replace('tile-img','')}
+    <div class="wi"><b>${h.name}</b><small>${h.loc.split(',')[0]} · ${resDay}</small>
+      <div class="wn"><div><small>Final price</small><b>${fmt(r.final)}</b></div><div><small>Your call</small><b class="g">${fmt(r.you)}</b></div></div></div>`;
+  document.getElementById('toast').classList.remove('show');
+  orbit.style.display=''; orbit.classList.remove('spin');
+  void done.offsetWidth; done.classList.add('show');
+  // same collage as the end of a round: pop in → spin → shrink away into the win card
+  doneTimers.push(setTimeout(()=>orbit.classList.add('spin'),850));
+  doneTimers.push(setTimeout(()=>{ orbit.classList.remove('spin'); done.classList.add('p3'); startConfetti(); },850+1200+250));
+}
+document.getElementById('rReveal').onclick=openResults;
+document.getElementById('wDetails').onclick=()=>{
+  buildResult(); renderDetail(WON); void detail.offsetWidth; detail.classList.add('show');
+  setTimeout(closeSummary,600);
+};
+
+// ── Confetti ──
+const cv=document.getElementById('confetti'), cx=cv.getContext('2d');
+let confRAF=0;
+function startConfetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+  cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
+  const COLORS=['#FFC93C','#F7A8B8','#A6EBC9','#C6C0F7','#FFFFFF','#7FD6B0','#FFE08A'];
+  const parts=[], t0=performance.now();
+  const spawn=(x,y,ang,spd)=>parts.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,
+    w:6+Math.random()*6,h:4+Math.random()*5,c:COLORS[Math.random()*COLORS.length|0],round:Math.random()<.3,ph:Math.random()*6});
+  // two bursts from the sides, angled up and in
+  for(let k=0;k<70;k++){ spawn(-10,H*.38,-Math.PI/2.6+(Math.random()-.5)*.7,9+Math.random()*7);
+                         spawn(W+10,H*.38,-Math.PI+Math.PI/2.6+(Math.random()-.5)*.7,9+Math.random()*7); }
+  cancelAnimationFrame(confRAF);
+  const step=t=>{
+    const el=t-t0;
+    if(el<2600 && Math.random()<.5) spawn(Math.random()*W,-10,Math.PI/2,1+Math.random()*2);   // gentle rain after the burst
+    cx.clearRect(0,0,W,H);
+    for(let k=parts.length-1;k>=0;k--){ const p=parts[k];
+      p.vy+=.18; p.vx*=.985; p.vy*=.985; p.x+=p.vx+Math.sin(el/300+p.ph)*.6; p.y+=p.vy; p.r+=p.vr;
+      if(p.y>H+20){ parts.splice(k,1); continue; }
+      cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle=p.c;
+      if(p.round){ cx.beginPath(); cx.arc(0,0,p.h/2+1,0,Math.PI*2); cx.fill(); }
+      else { cx.scale(1,Math.cos(el/180+p.ph)); cx.fillRect(-p.w/2,-p.h/2,p.w,p.h); }
+      cx.restore();
+    }
+    if(parts.length || el<2600) confRAF=requestAnimationFrame(step);
+  };
+  confRAF=requestAnimationFrame(step);
+}
+function stopConfetti(){ cancelAnimationFrame(confRAF); cx.clearRect(0,0,cv.width,cv.height); }
 
 show(0);
 </script>
