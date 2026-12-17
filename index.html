@@ -111,6 +111,8 @@
   .btn:active{transform:scale(.98)}
   .btn:hover{background:var(--green-dark)}
   .btn.is-locked{visibility:hidden}
+  /* hide the CTA while the lock animation plays (keeps its space so nothing jumps) */
+  .btn.hiding{opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s}
 
   /* strip */
   .strip{margin-top:auto;border-top:1px solid var(--line);padding:12px 0 28px;display:flex;justify-content:center;gap:12px}
@@ -649,6 +651,7 @@ function show(i){
   document.getElementById('hStars').innerHTML=`${h.stars}<span>★</span>`;
   const locked = calls[i]!==null;
   document.getElementById('picker').classList.remove('reveal','locking');
+  document.getElementById('lockBtn').classList.remove('hiding');
   document.getElementById('picker').classList.toggle('locked',locked);
   document.getElementById('pLabel').classList.toggle('locked',locked);
   document.getElementById('pLabel').textContent = locked ? `Your call for ${targetLabel}` : `What will the price be on ${targetLabel}?`;
@@ -675,16 +678,16 @@ function go(i){
 }
 function updateBtn(){
   const b=document.getElementById('lockBtn');
-  if(busy && b.classList.contains('busy')) return;
+  if(busy && (b.classList.contains('busy')||b.classList.contains('hiding'))) return;
   if(calls[current]!==null){ b.classList.add('is-locked'); }
-  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked'); }
+  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked','hiding'); }
 }
 // Test shortcut: double-click "Lock" on the first hotel → skip to the last hotel with dummy calls filled in
 let lastLockClick=0, lockTimers=[];
 function skipToLast(){
   lockTimers.forEach(clearTimeout); lockTimers=[];
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
-  b.classList.remove('busy'); p.classList.remove('locking','locked','reveal');
+  b.classList.remove('busy','hiding'); p.classList.remove('locking','locked','reveal');
   const last=HOTELS.length-1;
   calls=HOTELS.map((h,i)=> i<last ? Math.round(h.now*(0.97+Math.random()*0.08)) : null);
   busy=false; toast('Test mode: skipped to last hotel'); go(last);
@@ -698,7 +701,7 @@ document.getElementById('lockBtn').onclick=()=>{
   busy=true;
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
   setWheel(v,false);                       // snap columns exactly onto the chosen digits
-  b.textContent='Locking your call…'; b.classList.add('busy');
+  b.blur(); b.classList.add('hiding');
   // 1) green first: band + label turn green, other digits vanish, chosen digits pop
   p.classList.add('locked');
   document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
