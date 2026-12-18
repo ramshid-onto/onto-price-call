@@ -65,12 +65,12 @@
   .band{transition:background .35s}
   .picker.locked .band{background:var(--green)}
 
-  /* lock sequence: shimmer sweep → other digits fade → band turns green + digits pop */
+  /* lock sequence: band turns green + digits pop → locks flash over the digits on green and stay → next hotel */
   .wheel::after{content:"";position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;border-radius:12px;z-index:2;pointer-events:none;
     background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:300% 100%;background-position:150% 0;opacity:0}
-  .picker.locking .wheel::after{opacity:1;animation:shine .45s ease-in-out 3}
+  .picker.locking .wheel::after{opacity:1;animation:shine .675s ease-in-out 1 both}
   @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
-  .picker.locking .band{animation:glow .45s ease-in-out 3}
+  .picker.locking .band{animation:glow .675s ease-in-out 1}
   /* lock icons flash over every digit while the digits shimmer, then fly off and the digits pop back */
   .locks{position:absolute;left:0;right:0;top:var(--row);height:56px;margin-top:-2px;padding:0 2px;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
   .locks span{width:52px;display:grid;place-items:center;opacity:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
@@ -89,6 +89,7 @@
   .picker.locked .d:not(.on){opacity:0;transform:scale(.8)}
   .picker.locked .d.on{animation:pop .4s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*70ms) both}
   @keyframes pop{40%{transform:scale(1.18)}}
+  .picker.locked.locking .d.on{animation:digShim 1.4s ease-in-out calc(var(--i)*90ms) both}
   .btn.busy{cursor:wait;background:linear-gradient(100deg,var(--green) 30%,#3FBF8E 50%,var(--green) 70%);background-size:300% 100%;animation:shine 1.1s linear infinite}
 
   /* page change: content lifts out, next hotel rises in */
@@ -96,7 +97,7 @@
   #stage.out>*,#dBody.out>*{transition:transform .28s ease-in,opacity .28s ease-in;transform:translateY(-32px);opacity:0}
   #stage.in>*,#dBody.in>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
   #stage.in>*:nth-child(2),#dBody.in>*:nth-child(2){animation-delay:.07s}
-  #stage.in>*:nth-child(3),#dBody.in>*:nth-child(3){animation-delay:.14s}
+  #stage.in>*:nth-child(3),#dBody.in>*:nth-child(3),#dBody.in>*:nth-child(4){animation-delay:.14s}
   @keyframes rise{from{transform:translateY(56px);opacity:0}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -110,9 +111,8 @@
   .btn:active{transform:scale(.98)}
   .btn:hover{background:var(--green-dark)}
   .btn.is-locked{visibility:hidden}
-  /* lock tapped → the CTA steps aside so the digit animation is the hero */
-  .btn{transition:transform .1s,background .2s,opacity .25s}
-  .btn.gone{opacity:0;transform:translateY(10px) scale(.97);cursor:default;transition:opacity .18s,transform .25s}   /* still catches the 2nd click of the test double-click */
+  /* hide the CTA while the lock animation plays (keeps its space; still catches the 2nd click of the test double-click) */
+  .btn.hiding{opacity:0;transform:translateY(6px);cursor:default;transition:opacity .2s,transform .2s}
 
   /* strip */
   .strip{margin-top:auto;border-top:1px solid var(--line);padding:12px 0 28px;display:flex;justify-content:center;gap:12px}
@@ -322,10 +322,15 @@
   .yourow.missed .yt small{color:#6B7280}
   .yourow button{flex:none;border:1px solid #D9DEE5;background:none;border-radius:999px;padding:7px 10px;font:700 12px 'Plus Jakarta Sans',sans-serif;color:#111827;cursor:pointer}
   .dyou.missed #dYouRow,.dyou.missed #dVs{display:none}
-  .dyou.result .tipbox{background:none;padding:0;margin-top:14px;justify-content:center}
-  .dyou.result .tipbox>svg,.dyou.result #dTip{display:none}
-  .dyou.result .tiptx{flex:none}
-  .dyou.result .lblink{margin-top:0;padding:6px 8px}
+  .dyou.result .tipbox,.dyou.missed .tipbox{background:none;padding:0;margin-top:14px;justify-content:center}
+  .dyou.result .tipbox>svg,.dyou.result #dTip,.dyou.missed .tipbox>svg,.dyou.missed #dTip{display:none}
+  .dyou.result .tiptx,.dyou.missed .tiptx{flex:none}
+  .dyou.result .lblink,.dyou.missed .lblink{margin-top:0;padding:6px 8px}
+  /* missed call: yellow band peeking out above the card */
+  .mband{display:none;background:#FCF5D7;border-radius:20px 20px 0 0;padding:12px 16px 34px;margin-bottom:-34px;
+         text-align:center;font-size:14px;font-weight:600;color:#6B6B6B}
+  .mband.show{display:block}
+  .mband+.dyou{position:relative}
   .who{display:flex;gap:16px;align-items:center}
   .who small{display:block;font-size:14px;color:var(--muted)}
   .who b{display:block;font-size:16px;font-weight:600;margin-top:4px}
@@ -672,6 +677,7 @@
         <div class="stand" id="bStand"></div>
         <div class="yourow" id="bYou"></div>
       </div>
+      <div class="mband" id="dMiss">You missed to call this</div>
       <div class="dcard dyou">
         <div class="who" id="dYouRow"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div><span class="wbadge" id="dWin"></span></div>
         <div class="vs" id="dVs"><span>vs</span></div>
@@ -795,6 +801,7 @@ function show(i){
   document.getElementById('hStars').innerHTML=`${h.stars}<span>★</span>`;
   const locked = calls[i]!==null;
   document.getElementById('picker').classList.remove('reveal','locking');
+  document.getElementById('lockBtn').classList.remove('hiding');
   document.getElementById('picker').classList.toggle('locked',locked);
   document.getElementById('pLabel').classList.toggle('locked',locked);
   document.getElementById('pLabel').textContent = locked ? `Your call for ${targetLabel}` : `What will the price be on ${targetLabel}?`;
@@ -821,16 +828,16 @@ function go(i){
 }
 function updateBtn(){
   const b=document.getElementById('lockBtn');
-  if(busy && b.classList.contains('busy')) return;
+  if(busy && (b.classList.contains('busy')||b.classList.contains('hiding'))) return;
   if(calls[current]!==null){ b.classList.add('is-locked'); }
-  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked','gone'); }
+  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked','hiding'); }
 }
 // Test shortcut: double-click "Lock" on any hotel but the last → skip to the last hotel with dummy calls filled in
 let lastLockClick=0, lockTimers=[];
 function skipToLast(){
   lockTimers.forEach(clearTimeout); lockTimers=[];
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
-  b.classList.remove('busy','gone'); p.classList.remove('locking','locked','reveal');
+  b.classList.remove('busy','hiding'); p.classList.remove('locking','locked','reveal');
   const last=HOTELS.length-1;
   calls=HOTELS.map((h,i)=> i<last ? Math.round(h.now*(0.97+Math.random()*0.08)) : null);
   busy=false; toast('Test mode: skipped to last hotel'); go(last);
@@ -844,17 +851,22 @@ document.getElementById('lockBtn').onclick=()=>{
   busy=true;
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
   setWheel(v,false);                       // snap columns exactly onto the chosen digits
-  b.classList.add('busy','gone');
-  p.classList.add('locking');              // shimmer sweeps across the price
+  b.blur(); b.classList.add('hiding');
+  // 1) green first: band + label turn green, other digits vanish, chosen digits pop
+  p.classList.add('locked');
+  document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
+  document.getElementById('pLabel').classList.add('locked');
+  // 2) then the lock animation plays on the green band (shimmer + lock icons over each digit)
   lockTimers.push(setTimeout(()=>{
-    calls[current]=v;
-    p.classList.remove('locking'); p.classList.add('locked','reveal');   // locks fly off, band goes green, digits pop back
-    document.getElementById('pLabel').textContent=`Locked for ${targetLabel}`;
-    document.getElementById('pLabel').classList.add('locked');
-    b.classList.remove('busy'); updateBtn(); renderStrip();
-    const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
-    lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },1300));
-  },1450));
+    p.classList.add('locking');
+    // 3) the locks are the last thing shown: they stay on the green band, then on to the next hotel
+    lockTimers.push(setTimeout(()=>{
+      calls[current]=v;
+      b.classList.remove('busy'); updateBtn(); renderStrip();
+      const order=HOTELS.map((_,k)=>(current+1+k)%HOTELS.length), next=order.find(k=>calls[k]===null) ?? -1;
+      lockTimers.push(setTimeout(()=>{ busy=false; next===-1 ? openSummary() : go(next); },500));
+    },1450));
+  },700));
 };
 
 // countdown to midnight
@@ -954,6 +966,7 @@ function standings(cur,close,name,you){
 function renderDetail(i){
   dSel=i; const h=HOTELS[i], L=live[i], missed=L.you===null;
   document.querySelector('.dyou').classList.toggle('missed',missed);
+  document.getElementById('dMiss').classList.toggle('show',missed && dMode==='result');
   document.querySelector('.dyou').classList.toggle('won',!!L.won);
   document.querySelector('.dyou').classList.toggle('result',dMode==='result');
   document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
@@ -1051,14 +1064,14 @@ function drawGraph(L){
   document.getElementById('gSvg').innerHTML=`${youLine}
     <path class="line" d="${path}" pathLength="1" fill="none" stroke="#C4C4C4" stroke-width="3" stroke-linejoin="round"/>
     <g class="tip">
-      ${res?'':`<line x1="${tx}" x2="${tx}" y1="${ty}" y2="172" stroke="#D1D5DB" stroke-width="1.2"/>`}
+      ${res?'':`<line x1="${tx}" x2="${tx}" y1="${ty}" y2="164" stroke="#D1D5DB" stroke-width="1.2"/>`}
       <circle cx="${tx}" cy="${ty}" r="11" fill="#111827" opacity=".14"/><circle cx="${tx}" cy="${ty}" r="5" fill="#111827"/>
-      ${res?'':`<rect x="${bx}" y="172" width="78" height="30" rx="8" fill="#fff" stroke="#D6D6D6"/>
-      <text x="${bx+39}" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>`}
+      ${res?'':`<rect x="${bx}" y="164" width="78" height="42" rx="9" fill="#fff" stroke="#D6D6D6"/>
+      <text x="${bx+39}" y="180" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">Today</text>
+      <text x="${bx+39}" y="197" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">${fmt(L.cur)}</text>`}
     </g>
     <line x1="${x0}" x2="${x1}" y1="${AX}" y2="${AX}" stroke="#ECECEC"/>
-    ${DAYS===0&&!res?'':`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(RR.date):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day))}</text>`}
-    ${res?'':`<text x="${tx}" y="${LB}" text-anchor="${DAYS===0?'start':'middle'}" font-size="11" font-weight="600" fill="#111827">Today</text>`}
+    ${`<text x="${x0}" y="${LB}" font-size="11" fill="#6B7280">${res?dm(RR.date):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day))}</text>`}
     <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(new Date(RR.date.getTime()+7*864e5)):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day+7))}</text>`;
 }
 // live "calls placed today" counter ticks up while the home is open
