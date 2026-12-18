@@ -1079,6 +1079,7 @@ setInterval(()=>{ const e=document.getElementById('rLiveN'); if(!e) return;
   const v=+e.textContent.replace(/,/g,'')+1+Math.floor(Math.random()*3); e.textContent=v.toLocaleString('en-IN');
   e.animate([{color:'#0F8A63'},{color:'inherit'}],{duration:700}); },2600);
 let TL=null;   // today's standings, rebuilt only when your calls change
+try{ sessionStorage.removeItem('pcHome'); }catch(e){}   // older builds kept the filled home across refreshes
 function todayLive(){ const key=calls.join(); if(!TL||TL.key!==key){ buildLive(calls,0); TL={key,live}; } return TL.live; }
 const PLAYERS=287;   // players in each hotel's leaderboard (286 others + you)
 function openDetail(i,mine=calls,day=DAY){
@@ -1166,7 +1167,6 @@ document.querySelectorAll('#bNav button').forEach(b=>b.onclick=()=>{
   pg.classList.toggle('on',t!=='vibes');
 });
 function openReturnHome(tab){
-  if(calls.every(c=>c!==null)){ todayLive(); sessionStorage.setItem('pcHome',JSON.stringify({calls,TL})); }
   document.getElementById('nPage').classList.remove('on');
   document.querySelectorAll('#bNav button').forEach(x=>x.classList.toggle('on',x.dataset.t==='vibes'));
   if(busy) return;
@@ -1231,7 +1231,6 @@ function renderReturnHome(animate){
 function fillTestCalls(){
   calls=calls.map((c,i)=>c!==null?c:Math.round(HOTELS[i].now*(0.97+Math.random()*0.08)));
   renderStrip(); show(current);
-  todayLive(); sessionStorage.setItem('pcHome',JSON.stringify({calls,TL}));
   toast('Test mode: all hotels called');
   renderReturnHome(true);
 }
@@ -1489,17 +1488,6 @@ document.getElementById('fBack').onclick=()=>faq.classList.remove('show');
   view.addEventListener('pointerup',end); view.addEventListener('pointercancel',end);
   document.addEventListener('keydown',e=>{ if(ob.style.display==='none') return;
     if(e.key==='ArrowRight') set(k+1); if(e.key==='ArrowLeft') set(k-1); });
-})();
-// Testing aid: once every hotel is called, a refresh lands back on the Price calls home with the same calls and ranks.
-// Open the page with ?fresh to start over from onboarding.
-(()=>{
-  if(/[?&]fresh\b/.test(location.search)){ sessionStorage.removeItem('pcHome'); history.replaceState(null,'',location.pathname); return; }
-  let st=null; try{ st=JSON.parse(sessionStorage.getItem('pcHome')); }catch(e){}
-  if(!st || !Array.isArray(st.calls) || st.calls.length!==HOTELS.length || st.calls.some(c=>c===null)) return;
-  calls=st.calls; TL=st.TL;
-  const ob=document.getElementById('ob'); ob.style.display='none';
-  show(HOTELS.length-1); renderStrip();
-  openReturnHome('today');
 })();
 </script>
 </body>
