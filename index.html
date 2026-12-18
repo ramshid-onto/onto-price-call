@@ -3,11 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
 <title>Today's calls — Hotel price game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
+    color-scheme:light only;
     --bg:#F8F8F6; --ink:#111827; --muted:#6B7280; --line:#E5E7EB;
     --green:#128A5E; --green-dark:#0E6F4B; --red:#D92D20; --tile:#111827;
     --row:52px;
@@ -1520,7 +1522,8 @@ document.getElementById('fBack').onclick=()=>faq.classList.remove('show');
     track.style.transform=`translateX(${-k*STEP}px)`;
     cards.forEach((c,j)=>c.classList.toggle('on',j===k)); dots.forEach((d,j)=>d.classList.toggle('on',j===k));
     next.textContent = k===cards.length-1 ? "Let's play" : 'Next'; };
-  const start=()=>{ ob.classList.add('gone'); setTimeout(()=>{ ob.style.display='none'; go(0); },550); };
+  // After onboarding, land on the Price calls home (Active tab), not the game screen
+  const start=()=>{ openReturnHome('today'); ob.classList.add('gone'); setTimeout(()=>{ ob.style.display='none'; },550); };
   next.onclick=()=> k<cards.length-1 ? set(k+1) : start();
   document.getElementById('obSkip').onclick=start;
   dots.forEach((d,j)=>d.onclick=()=>set(j));
