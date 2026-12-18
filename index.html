@@ -1094,18 +1094,26 @@ function drawGraph(L){
     <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(new Date(RR.date.getTime()+7*864e5)):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day+7))}</text>`;
 }
 // live "calls placed today" counter ticks up while the home is open
-setInterval(()=>{ const e=document.getElementById('rLiveN'); if(!e) return;
-  const v=+e.textContent.replace(/,/g,'')+1+Math.floor(Math.random()*3); e.textContent=v.toLocaleString('en-IN');
-  e.animate([{color:'#0F8A63'},{color:'inherit'}],{duration:700}); },2600);
+// one shared "calls placed today" count: grows by 1–3 every ~2.6s, whichever screen is open
+let LIVE_CALLS=1180+Math.floor((Date.now()/60000)%400), lastShownCalls=null;
+const nIN=v=>v.toLocaleString('en-IN');
+setInterval(()=>{ LIVE_CALLS+=1+Math.floor(Math.random()*3);
+  const e=document.getElementById('rLiveN'); if(!e) return;
+  e.textContent=nIN(LIVE_CALLS); e.animate([{color:'#0F8A63'},{color:'inherit'}],{duration:700}); },2600);
+function countUp(el,from,to,ms){ const t0=performance.now();
+  const f=t=>{ const k=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-k,3); el.textContent=nIN(Math.round(from+(to-from)*e)); if(k<1) requestAnimationFrame(f); };
+  requestAnimationFrame(f); }
 // while hotels are still uncalled: every 6–10s the countdown flips to live activity for 2s
 (function liveFlip(){
   setTimeout(()=>{
     const sw=document.querySelector('#rbFoot .rswap');
-    if(sw && rhome.classList.contains('show')){
-      const calling=Math.random()<.5;
-      sw.querySelector('.rLiveAlt').textContent = calling ? 8+Math.floor(Math.random()*30) : (1180+Math.floor((Date.now()/60000)%400)+Math.floor(Math.random()*40)).toLocaleString('en-IN');
-      sw.querySelector('.rLiveTxt').textContent = calling ? 'people calling right now' : 'calls placed today';
-      sw.classList.add('alt'); setTimeout(()=>sw.classList.remove('alt'),2000);
+    if(sw && rhome.classList.contains('show') && (lastShownCalls===null || LIVE_CALLS-lastShownCalls>=10)){
+      const from=lastShownCalls ?? LIVE_CALLS, to=LIVE_CALLS, el=sw.querySelector('.rLiveAlt');
+      el.textContent=nIN(from); sw.querySelector('.rLiveTxt').textContent='calls placed today';
+      sw.classList.add('alt');
+      setTimeout(()=>countUp(el,from,to,900),350);        // starts once the line has slid in
+      setTimeout(()=>sw.classList.remove('alt'),2300);
+      lastShownCalls=to;
     }
     liveFlip();
   },6000+Math.random()*4000);
@@ -1253,7 +1261,7 @@ function renderReturnHome(animate){
   } else {
     const days=rTab==='today'?7:6;
     if(rTab==='today'){
-      const called=1180+Math.floor((Date.now()/60000)%400);   // drifts up through the day
+      const called=LIVE_CALLS; lastShownCalls=LIVE_CALLS;
       bf.innerHTML=`<div class="rlive"><i></i><span><b id="rLiveN">${called.toLocaleString('en-IN')}</b> calls placed today</span></div>`;
     } else bf.innerHTML=`<p>${days} more days for results!</p>`;
   }
