@@ -204,6 +204,9 @@
   /* not won: no win card, no pop; every winner as a small card */
   .wonp .wt p{font-size:14px;font-weight:500;opacity:.85;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:6px}
   .done.lost .wcard{display:none}
+  /* no win: no big "₹X off" (reads like a discount) — the label becomes the headline */
+  .done.lost #wAmt{display:none}
+  .done.lost .wonp .wt small{font-size:28px;font-weight:800;opacity:1;letter-spacing:-.01em}
   .done.lost.p3 .wonp .wt b{animation:none}
   .done.lost .wother{margin-top:32px}
 
@@ -1423,7 +1426,7 @@ function openResults(round=WIN_ROUND){
     const best=R.map((r,i)=>({i,off:r.you===null?Infinity:Math.abs(r.you-r.final)})).sort((a,b)=>a.off-b.off)[0];
     RR.best=best.i;
     document.getElementById('wLbl').textContent='No win this time';
-    document.getElementById('wAmt').textContent=`${fmt(best.off)} off`;
+    document.getElementById('wAmt').textContent='';
     document.getElementById('wSub').textContent=`Your closest call was for ${HOTELS[best.i].name}`;
   }
   document.getElementById('wOther').innerHTML=`<h3>${won?'Other winners':'Winners'}</h3><div class="wlist">`+HOTELS.map((h,i)=>i===RR.won?'':`<div class="wrow">
