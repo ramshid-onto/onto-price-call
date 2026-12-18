@@ -408,6 +408,14 @@
   .rbox .rc:active{transform:none;opacity:.7}
   .rbfoot{border-top:1px solid #E8EBF0;padding:12px 0 14px;text-align:center}
   .rbfoot .countdown{height:auto;margin-bottom:10px;gap:4px;font-size:12px;color:#BF331F}
+  /* the countdown line now and then flips to live activity for ~2s, then flips back */
+  .rswap{position:relative;height:28px;margin-bottom:10px;overflow:hidden}
+  .rswap>*{position:absolute;left:0;right:0;top:0;height:28px;display:flex;align-items:center;justify-content:center;margin:0!important;
+           transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s}
+  .rswap .rlive{transform:translateY(100%);opacity:0}
+  .rswap.alt .countdown{transform:translateY(-100%);opacity:0}
+  .rswap.alt .rlive{transform:none;opacity:1}
+  .rswap .rlive em{font-style:normal}
   .rbfoot .countdown b{font-size:14px}
   .rbfoot .countdown .dot{display:none}
   .rbfoot .btn{background:#0F8A63;border-radius:14px}
@@ -1089,6 +1097,19 @@ function drawGraph(L){
 setInterval(()=>{ const e=document.getElementById('rLiveN'); if(!e) return;
   const v=+e.textContent.replace(/,/g,'')+1+Math.floor(Math.random()*3); e.textContent=v.toLocaleString('en-IN');
   e.animate([{color:'#0F8A63'},{color:'inherit'}],{duration:700}); },2600);
+// while hotels are still uncalled: every 6–10s the countdown flips to live activity for 2s
+(function liveFlip(){
+  setTimeout(()=>{
+    const sw=document.querySelector('#rbFoot .rswap');
+    if(sw && rhome.classList.contains('show')){
+      const calling=Math.random()<.5;
+      sw.querySelector('.rLiveAlt').textContent = calling ? 8+Math.floor(Math.random()*30) : (1180+Math.floor((Date.now()/60000)%400)+Math.floor(Math.random()*40)).toLocaleString('en-IN');
+      sw.querySelector('.rLiveTxt').textContent = calling ? 'people calling right now' : 'calls placed today';
+      sw.classList.add('alt'); setTimeout(()=>sw.classList.remove('alt'),2000);
+    }
+    liveFlip();
+  },6000+Math.random()*4000);
+})();
 let TL=null;   // today's standings, rebuilt only when your calls change
 try{ sessionStorage.removeItem('pcHome'); }catch(e){}   // older builds kept the filled home across refreshes
 function todayLive(){ const key=calls.join(); if(!TL||TL.key!==key){ buildLive(calls,0); TL={key,live}; } return TL.live; }
@@ -1219,7 +1240,8 @@ function renderReturnHome(animate){
   const left=calls.filter(c=>c===null).length, bf=document.getElementById('rbFoot');
   rFoot.innerHTML='';
   if(rTab==='today' && left>0){
-    bf.innerHTML=`<div class="countdown">Only <b class="rcd"></b> left</div>
+    bf.innerHTML=`<div class="rswap"><div class="countdown">Only <b class="rcd"></b> left</div>
+        <div class="rlive"><i></i><span><b class="rLiveAlt"></b> <em class="rLiveTxt"></em></span></div></div>
       <button class="btn" id="rCallBtn">Call ${left} hotel${left===1?'':'s'}</button>`;
     // single tap → go call the next hotel; double tap (test) → fill every call with a dummy and show the filled home
     let tapT=null;
