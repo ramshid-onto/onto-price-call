@@ -1194,8 +1194,8 @@ function renderReturnHome(animate){
   }
   let rows;
   if(rTab==='today'){
-    const done=calls.every(c=>c!==null), TLv=done?todayLive():null;
-    rows=HOTELS.map((h,i)=>{ const rk=done?TLv[i].st.rank:null;
+    const any=calls.some(c=>c!==null), TLv=any?todayLive():null;   // every locked hotel shows its rank, even mid-way
+    rows=HOTELS.map((h,i)=>{ const rk=any?TLv[i].st.rank:null;
       return {i,h,sub: rk ? `<span class="tp">Today ${fmt(h.now)} · </span><span class="rk${rk<=3?' top':''}">${rk<=3?'🔥 ':''}<span class="rkw">Rank </span>#${rk}</span>` : `Today ${fmt(h.now)}`,call:calls[i],miss:false}; });
   } else {
     const res=new Date(now); res.setDate(now.getDate()+6);
@@ -1230,7 +1230,7 @@ function renderReturnHome(animate){
     } else bf.innerHTML=`<p>${days} more days for results!</p>`;
   }
   clearTimeout(window.__priceT); rList.classList.remove('priced');
-  if(rTab==='today' && calls.every(c=>c!==null)) window.__priceT=setTimeout(()=>rList.classList.add('priced'),2000);
+  if(rTab==='today' && calls.some(c=>c!==null)) window.__priceT=setTimeout(()=>rList.classList.add('priced'),2000);
   if(animate){ rList.classList.remove('swap'); void rList.offsetWidth; rList.classList.add('swap'); }
 }
 function fillTestCalls(){
