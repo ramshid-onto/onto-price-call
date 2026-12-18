@@ -110,6 +110,9 @@
   .btn:active{transform:scale(.98)}
   .btn:hover{background:var(--green-dark)}
   .btn.is-locked{visibility:hidden}
+  /* lock tapped → the CTA steps aside so the digit animation is the hero */
+  .btn{transition:transform .1s,background .2s,opacity .25s}
+  .btn.gone{opacity:0;transform:translateY(10px) scale(.97);cursor:default;transition:opacity .18s,transform .25s}   /* still catches the 2nd click of the test double-click */
 
   /* strip */
   .strip{margin-top:auto;border-top:1px solid var(--line);padding:12px 0 28px;display:flex;justify-content:center;gap:12px}
@@ -162,14 +165,24 @@
           display:grid;place-items:center;cursor:pointer;transition:background .2s}
   .wclose:hover{background:rgba(255,255,255,.28)}
   .wother{width:100%;margin-top:28px}
-  .wother h3{font-size:14px;font-weight:700;opacity:.8;margin:0 4px 10px}
-  .wother .rc{padding:8px 12px 8px 8px;margin-bottom:8px;cursor:default;color:var(--ink)}
-  .wother .rc img{width:44px;height:44px;border-radius:10px}
-  .wother .rc .ri b{font-size:14px;line-height:18px}
-  .wother .rc .ri small{margin-top:2px}
+  .wother h3{font-size:15px;font-weight:700;color:rgba(255,255,255,.85);margin:0 0 12px}
+  .wlist{background:#fff;border-radius:20px;padding:0 14px;overflow:hidden}
+  .wrow{display:flex;align-items:center;gap:12px;padding:12px 0;color:var(--ink);text-align:left}
+  .wrow+.wrow{border-top:1px solid #E8EBF0}
+  .wrow img{width:40px;height:40px;border-radius:10px;object-fit:cover;flex:none;background:#D9D9D9;display:block}
+  .wrow .wl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .wrow .wl b{font-size:15px;font-weight:700;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrow .wl small,.wrow .wr small{font-size:12px;font-weight:500;color:#6B7380;white-space:nowrap}
+  .wrow .wr{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+  .wrow .wr b{font-size:14px;font-weight:700;color:#0F8A63;font-variant-numeric:tabular-nums}
+  .wrow .wr small{font-size:11px}
   .wonp .wt small{display:block;font-size:20px;font-weight:700;opacity:.7}
   .wonp .wt b{display:block;font-size:44px;font-weight:800;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
   .done.p3 .wonp .wt b{animation:pop .6s cubic-bezier(.3,1.6,.5,1) .55s both}
+  .done.p3 .wonp .wt b.shine{color:transparent;-webkit-background-clip:text;background-clip:text;
+       background-image:linear-gradient(100deg,#fff 0%,#fff 38%,#FFE39A 46%,#fff 50%,#FFE39A 54%,#fff 62%,#fff 100%);background-size:300% 100%;
+       animation:pop .6s cubic-bezier(.3,1.6,.5,1) .55s both,prizeShine 2.2s ease-in-out 2;filter:drop-shadow(0 0 10px rgba(255,227,154,.35))}
+  @keyframes prizeShine{0%{background-position:100% 0}55%,100%{background-position:0% 0}}
   .wcard{margin-top:24px;width:100%;background:#fff;color:var(--ink);border-radius:20px;padding:16px;display:flex;gap:16px;
          box-shadow:0 8px 13px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.04),0 3px 4px rgba(0,0,0,.04)}
   .wcard img{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:#D9D9D9}
@@ -180,11 +193,16 @@
   .wcard .wn small{display:block;font-size:12px;font-weight:500;color:#6B7380}
   .wcard .wn b{display:block;font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
   .wcard .wn b.g{color:#0F8A63}
-  .wonp .btn{position:absolute;left:24px;right:24px;bottom:24px;width:auto;background:#FAFAF9;color:var(--ink);border-radius:16px}
+  .wcta{position:absolute;left:24px;right:24px;bottom:20px;display:flex;flex-direction:column;align-items:stretch;gap:4px}
+  .wonp .btn{width:100%;background:#FAFAF9;color:var(--ink);border-radius:16px}
+  #wWallet{display:none}
+  .done:not(.lost) #wWallet{display:block}
+  /* won: call details becomes a tertiary text link under the wallet CTA */
+  .done:not(.lost) #wDetails{background:none;color:#fff;height:40px;font-size:15px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.5)}
+  .done:not(.lost) #wDetails:hover{background:none;text-decoration-color:#fff}
   .wonp .btn:hover{background:#fff}
   /* not won: no win card, no pop; every winner as a small card */
-  .wonp .wt p{display:none;font-size:14px;font-weight:500;opacity:.8;margin-top:8px}
-  .done.lost .wonp .wt p{display:block}
+  .wonp .wt p{font-size:14px;font-weight:500;opacity:.85;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:6px}
   .done.lost .wcard{display:none}
   .done.lost.p3 .wonp .wt b{animation:none}
   .done.lost .wother{margin-top:32px}
@@ -226,6 +244,8 @@
   .detail.show{transform:none}
   .dtop{display:flex;align-items:center;padding:0 16px}
   .dtop .dt{flex:1;text-align:center}
+  .dshare{flex:none;visibility:hidden}          /* keeps the title centred when hidden */
+  .dshare.on{visibility:visible}
   .dtop .dt b{display:block;font-size:18px;font-weight:700;line-height:24px}
   .dtop .dt small{font-size:12px;color:#9AA0A8}
   #dBody{display:flex;flex-direction:column;gap:10px;padding:10px 16px 14px;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
@@ -248,6 +268,59 @@
   .detail.show .graph .tip{animation:fadein .35s 1.25s forwards}
   @keyframes fadein{to{opacity:1}}
   .dyou{padding:16px 15px}
+  /* "Who's closest right now" — bullseye + standings (live calls) */
+  .bull{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .bull .bh{display:flex;align-items:center;justify-content:space-between}
+  .bull .bh b{font-size:15px;font-weight:700}
+  .bull .bh span{background:#EDF0F5;color:#6B7380;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700}
+  .eye{position:relative;width:100%;height:260px}
+  .eye svg{position:absolute;left:50%;top:0;margin-left:-130px}
+  .eye .ctr{position:absolute;left:50%;top:130px;transform:translate(-50%,-50%);text-align:center;color:#fff;line-height:1.15}
+  .eye .ctr small{display:block;font-size:8px;font-weight:700;letter-spacing:.08em;opacity:.8}
+  .eye .ctr b{font-size:11px;font-weight:800}
+  .eye .pin{position:absolute;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#111827;
+            border:2px solid #fff;box-shadow:0 2px 6px rgba(17,24,39,.15);opacity:0}
+  /* entrance, played when the card scrolls into view: centre pops → rings ripple out → bubbles fly out from the centre */
+  .eye .ring,.eye .core{transform-origin:130px 130px;transform:scale(0);opacity:0}
+  .eye .ctr{opacity:0}
+  .eye.play .core{animation:eyeGrow .55s cubic-bezier(.3,1.5,.5,1) forwards}
+  .eye.play .ring{animation:eyeGrow .8s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--r)*.12s) forwards}
+  .eye.play .ctr{animation:eyeFade .4s ease .3s forwards}
+  .eye.play .pin{animation:pinOut .7s cubic-bezier(.25,1.35,.5,1) calc(.75s + var(--k)*.14s) forwards}
+  .eye .pin em,.eye .pin i{opacity:0}
+  .eye.play .pin i{animation:eyePop .35s cubic-bezier(.3,1.6,.5,1) calc(1.25s + var(--k)*.14s) forwards}
+  .eye.play .pin em{animation:eyePop .4s cubic-bezier(.3,1.6,.5,1) calc(1.45s + var(--k)*.14s) forwards}
+  @keyframes eyeGrow{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes eyeFade{from{opacity:0;transform:translate(-50%,-50%) scale(.8)}to{opacity:1;transform:translate(-50%,-50%)}}
+  @keyframes pinOut{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}to{opacity:1;transform:none}}
+  @keyframes eyePop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+  .eye .pin i{position:absolute;right:-7px;top:-7px;width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;font:700 9px/13px 'Plus Jakarta Sans',sans-serif;font-style:normal;text-align:center}
+  .eye .pin em{position:absolute;left:16px;top:-14px;background:#99EBD1;border:1.5px solid #fff;border-radius:6px;padding:1px 6px;font:700 10px/14px 'Plus Jakarta Sans',sans-serif;font-style:normal;white-space:nowrap}
+  .stand{display:flex;flex-direction:column;gap:8px}
+  .lead{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 12px;border-radius:16px;background:linear-gradient(90deg,#FFE9A8,#FFF8E6)}
+  .lead .ava{width:36px;height:36px;border-radius:50%;background:#FAC740;display:grid;place-items:center;font-size:17px;font-weight:700;flex:none}
+  .lead .lt{flex:1;min-width:0}
+  .lead .lt b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lead .lt small{display:block;font-size:12px;font-weight:500;color:#6B7280;margin-top:2px}
+  .lead .la{text-align:right;color:#8A5A00;flex:none}
+  .lead .la b{display:block;font-size:20px;font-weight:800;line-height:1.1}
+  .lead .la small{font-size:11px;font-weight:500}
+  .runs{display:flex;gap:8px}
+  .run{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 8px;border-radius:14px;background:#F1F3F6}
+  .run.r3{background:#FBEDE3}
+  .run .ava{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:none}
+  .run b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .run small{display:block;font-size:11px;font-weight:500;color:#6B7280}
+  .gapln{display:flex;justify-content:center;align-items:center;gap:8px;font-size:11px;font-weight:500;color:#6B7280}
+  .gapln i{font-style:normal;color:#C4C9D2;font-weight:700;font-size:12px;letter-spacing:.2em}
+  .yourow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#E3F7ED}
+  .yourow.missed{background:#F1F3F6}
+  .yourow .ava{width:30px;height:30px;margin:3px;border-radius:50%;background:#99EBD1;display:grid;place-items:center;font-size:12.6px;font-weight:700;flex:none}
+  .yourow .yt{flex:1;min-width:0}
+  .yourow .yt b{display:block;font-size:14px;font-weight:700}
+  .yourow .yt small{display:block;font-size:12px;font-weight:500;color:#0F8A63;margin-top:1px}
+  .yourow.missed .yt small{color:#6B7280}
+  .yourow button{flex:none;border:1px solid #D9DEE5;background:none;border-radius:999px;padding:7px 10px;font:700 12px 'Plus Jakarta Sans',sans-serif;color:#111827;cursor:pointer}
   .dyou.missed #dYouRow,.dyou.missed #dVs{display:none}
   .dyou.result .tipbox{background:none;padding:0;margin-top:14px;justify-content:center}
   .dyou.result .tipbox>svg,.dyou.result #dTip{display:none}
@@ -321,6 +394,23 @@
   .rtabs a{font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
   .rlist{display:flex;flex-direction:column;gap:10px;padding:0 20px 24px;overflow-y:auto;flex:1;min-height:0;scrollbar-width:none}
   .rlist::-webkit-scrollbar{display:none}
+  /* home list: one card, rows split by dividers, CTA at the bottom of the card */
+  .rbox{flex:none;background:#fff;border:.8px solid rgba(0,0,0,.12);border-radius:20px;padding:0 14px;
+        box-shadow:0 6px 11px rgba(0,0,0,.07),0 1.8px 3.3px rgba(0,0,0,.05),0 .75px 1.4px rgba(0,0,0,.04)}
+  .rbox .rc{border:0;border-radius:0;box-shadow:none;background:none;padding:12px 0;gap:12px}
+  .rbox .rc+.rc{border-top:1px solid #E8EBF0}
+  .rbox .rc img{width:44px;height:44px;border-radius:10px}
+  .rbox .rc:active{transform:none;opacity:.7}
+  .rbfoot{border-top:1px solid #E8EBF0;padding:12px 0 14px;text-align:center}
+  .rbfoot .countdown{height:auto;margin-bottom:10px;gap:4px;font-size:12px;color:#BF331F}
+  .rbfoot .countdown b{font-size:14px}
+  .rbfoot .countdown .dot{display:none}
+  .rbfoot .btn{background:#0F8A63;border-radius:14px}
+  .rbfoot p{font-size:12px;font-weight:500;line-height:16px;color:var(--ink)}
+  .rlist.swap .rc,.rlist.swap .rbfoot{animation:rswap .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*.05s)}
+  .rlist.swap>.rbox{animation:none}
+  .rseeall{flex:none;align-self:center;margin-top:2px;border:1px solid #D9DEE5;background:#fff;border-radius:999px;padding:9px 18px;
+           font:700 13px 'Plus Jakarta Sans',sans-serif;color:#111827;cursor:pointer;display:flex;align-items:center;gap:4px}
   .rlist.swap>*{animation:rswap .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*.05s)}
   @keyframes rswap{from{opacity:0;transform:translateY(14px)}}
   .rc{flex:none;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;background:#fff;border:.8px solid rgba(0,0,0,.12);border-radius:18px;cursor:pointer;
@@ -335,7 +425,20 @@
   .pill.missed{border:1px dashed #CCD1DB;color:#6B7380}
   .rc.miss{box-shadow:none;cursor:default}
   .rc.miss img{filter:grayscale(1)}
-  .rfoot{flex:none;padding:0 16px 28px;text-align:center}
+  .rfoot{flex:none;padding:0 16px 104px;text-align:center}
+  /* bottom nav (onto app) — Vibes is where Price calls live */
+  .bnav{position:absolute;left:0;right:0;bottom:22px;margin:0 auto;width:fit-content;z-index:6;display:flex;gap:2px;padding:6px;background:#fff;
+        border:.8px solid rgba(0,0,0,.12);border-radius:999px;
+        box-shadow:0 8px 13px rgba(0,0,0,.09),0 2px 5px rgba(0,0,0,.04),0 3px 4px rgba(0,0,0,.04),0 2.2px 2.5px rgba(0,0,0,.02)}
+  .bnav button{position:relative;width:92px;height:58px;border:0;background:none;border-radius:29px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+               font:700 12px 'Plus Jakarta Sans',sans-serif;color:#111827;cursor:pointer;transition:background .2s,color .2s}
+  .bnav button .fillp{opacity:0}
+  .bnav button.on{background:#E7EAF1;color:#0F8A63}
+  .bnav button.on .fillp{opacity:.2}
+  .bnav .ndot{position:absolute;left:56px;top:9px;width:10px;height:10px;border-radius:50%;background:#0F8A63;border:2px solid #fff}
+  .bnav button.on .ndot{display:none}
+  .npage{position:absolute;inset:0;z-index:5;background:#FAFAF9;display:none;place-items:center;font-size:24px;font-weight:700;color:#111827}
+  .npage.on{display:grid}
   .rfoot .countdown{height:auto;margin-bottom:10px;gap:4px;font-size:12px;color:#BF331F}
   .rfoot .countdown b{font-size:14px}
   .rfoot .countdown .dot{display:none}
@@ -360,6 +463,39 @@
   .ac .ai b{display:block;font-size:16px;font-weight:700;line-height:20px}
   .ac .ai small{display:block;font-size:12px;font-weight:500;color:#6B7380;margin-top:4px}
   .pill.won{background:#FFF4D1;color:#8A5A00}
+  .rc .ri small .rk{font-weight:700;color:#0F8A63}
+  /* all called: rank shows alone first, then today's price slides in and "Rank" shortens to "#" */
+  .rc .ri small .tp,.rc .ri small .rkw{display:inline-block;vertical-align:bottom;white-space:pre;overflow:hidden;max-width:0;opacity:0;transform:translateX(-10px);
+       transition:max-width 1.2s cubic-bezier(.25,.8,.25,1),opacity .9s ease,transform 1.2s cubic-bezier(.25,.8,.25,1);transition-delay:calc(var(--k)*.15s)}
+  .rc .ri small .rkw{max-width:60px;opacity:1;transform:none}
+  /* one movement: "Rank" fades out in place first, then the price slides in while the empty "Rank" slot closes on the same curve */
+  .rlist.priced .rc .ri small .tp{max-width:150px;opacity:1;transform:none;transition-delay:calc(.35s + var(--k)*.15s)}
+  .rlist.priced .rc .ri small .rkw{max-width:0;opacity:0;transform:none;
+       transition:opacity .3s ease calc(var(--k)*.15s),max-width 1.2s cubic-bezier(.25,.8,.25,1) calc(.35s + var(--k)*.15s)}
+  /* shimmer on the rank while it's shown alone */
+  .rlist:not(.priced) .rc .ri small .rk{color:transparent;-webkit-background-clip:text;background-clip:text;
+       background-image:linear-gradient(100deg,#0F8A63 35%,#7FE0BC 50%,#0F8A63 65%);background-size:250% 100%;animation:rkshine 1.6s ease-in-out infinite}
+  .rlist:not(.priced) .rc .ri small .rk.top{background-image:linear-gradient(100deg,#B26B00 35%,#FFD36B 50%,#B26B00 65%)}
+  @keyframes rkshine{from{background-position:150% 0}to{background-position:-50% 0}}
+  .rc .ri small .rk.top{color:#B26B00}
+  .rstats{display:flex;align-items:stretch;margin:-2px 0 10px;border-radius:14px;background:#F6F8F7}
+  .rstats>div{flex:1;padding:10px 4px;text-align:center}
+  .rstats>div+div{border-left:1px solid #E8EBF0}
+  .rstats b{display:block;font-size:17px;font-weight:800;color:#111827;font-variant-numeric:tabular-nums;line-height:22px}
+  .rstats small{display:block;font-size:11px;font-weight:500;color:#6B7380;margin-top:1px}
+  .rstats .gold b{color:#B26B00}
+  .rlive{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:500;color:#6B7380}
+  .rlive i{width:7px;height:7px;border-radius:50%;background:#0F8A63;animation:pulse 1.4s infinite}
+  .pill.todo{border:1px dashed #F0B43C;background:#FFF8E6;color:#B26B00}
+  .pill.rank{background:#F1F3F6;color:#111827}
+  .pill.podium{background:#FFF4D1;color:#8A5A00}
+  .pill.lead{background:linear-gradient(90deg,#FAC740,#FFE08A);color:#5C3B00;box-shadow:0 2px 8px rgba(250,199,64,.45)}
+  /* you're the closest call on an ongoing day → winning mood */
+  .ac.hot{background:linear-gradient(100deg,#FFF3CC 0%,#FFFBEF 55%,#fff 100%);border-color:#F5D46B;position:relative;overflow:hidden}
+  .ac.hot::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);
+                 background-size:250% 100%;animation:hotshine 2.6s ease-in-out infinite;pointer-events:none}
+  @keyframes hotshine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
+  .ac.hot .ai small{color:#8A5A00}
   .seg{margin:4px 20px 12px;background:#EEEEEA;border-radius:14px;padding:4px;display:flex}
   .seg button{flex:1;height:38px;border:0;border-radius:10px;background:none;font:700 14px 'Plus Jakarta Sans',sans-serif;color:#6B7380;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
   .seg button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.06);font-size:11px}
@@ -479,7 +615,10 @@
       <div class="wt" style="--k:0"><small id="wLbl">You won!</small><b id="wAmt"></b><p id="wSub"></p></div>
       <div class="wcard" id="wCard" style="--k:1"></div>
       <div class="wother" id="wOther" style="--k:2"></div>
-      <button class="btn" id="wDetails" style="--k:2">See call details</button>
+      <div class="wcta" style="--k:2">
+        <button class="btn" id="wWallet">See wallet</button>
+        <button class="btn" id="wDetails">See call details</button>
+      </div>
     </div>
   </div>
   <div class="rhome" id="rhome">
@@ -489,11 +628,16 @@
       <div class="ph" id="rBanPh"></div>
     </div>
     <div class="rtabs" style="--k:1">
-      <div class="tb"><button id="tabToday" class="on">Today</button><button id="tabYest">Yesterday</button></div>
-      <a id="rSeeAll">See all</a>
+      <div class="tb"><button id="tabToday" class="on">Active</button><button id="tabYest">Past</button></div>
     </div>
     <div class="rlist" id="rList" style="--k:2"></div>
     <div class="rfoot" id="rFoot" style="--k:3"></div>
+    <div class="npage" id="nPage"></div>
+    <nav class="bnav" id="bNav" style="--k:3">
+      <button data-t="home"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path class="fillp" opacity=".2" d="M16.5 9.625a6.875 6.875 0 1 1-13.75 0 6.875 6.875 0 0 1 13.75 0Z" fill="currentColor"/><circle cx="9.625" cy="9.625" r="6.875" stroke="currentColor" stroke-width="1.375"/><path d="M14.5 14.5l4.75 4.75" stroke="currentColor" stroke-width="1.375" stroke-linecap="round"/></svg>Explore</button>
+      <button data-t="bookings"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path class="fillp" opacity=".2" d="M3.4375 6.1875H18.5625V18.5625H3.4375Z" fill="currentColor"/><path d="M3.4375 6.1875H18.5625C18.9422 6.1875 19.25 6.4953 19.25 6.875V17.875C19.25 18.2547 18.9422 18.5625 18.5625 18.5625H3.4375C3.0578 18.5625 2.75 18.2547 2.75 17.875V6.875C2.75 6.4953 3.0578 6.1875 3.4375 6.1875Z" stroke="currentColor" stroke-width="1.375" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.4375 6.1875V4.8125C14.4375 4.0531 13.8219 3.4375 13.0625 3.4375H8.9375C8.1781 3.4375 7.5625 4.0531 7.5625 4.8125V6.1875" stroke="currentColor" stroke-width="1.375" stroke-linecap="round" stroke-linejoin="round"/></svg>Bookings</button>
+      <button data-t="vibes" class="on"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M2.0625 11H5.5L8.25 4.8125L13.75 17.1875L16.5 11H19.9375" stroke="currentColor" stroke-width="1.375" stroke-linecap="round" stroke-linejoin="round"/></svg>Vibes<span class="ndot"></span></button>
+    </nav>
   </div>
   <div class="allc" id="allc">
     <div class="dtop">
@@ -512,12 +656,21 @@
         <svg width="20" height="20" viewBox="0 0 256 256"><path d="M160 208 80 128l80-80" fill="none" stroke="#111827" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div class="dt"><b id="dDate"></b><small id="dLeft"></small></div>
+      <button class="icon-btn dshare" id="dShare" aria-label="Share with friends">
+        <svg width="20" height="20" viewBox="0 0 256 256" fill="none" stroke="#111827" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M176 104h24a8 8 0 0 1 8 8v96a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8v-96a8 8 0 0 1 8-8h24M88 64l40-40 40 40M128 24v112"/></svg>
+      </button>
     </div>
     <div id="dBody">
       <div class="dcard dhead"><img id="dImg" alt=""><h2 id="dName"></h2><p id="dLoc"></p></div>
       <div class="dcard graph">
         <div class="gh"><b>Price so far</b><small id="gLeft"></small></div>
         <svg id="gSvg" viewBox="0 24 361 212"></svg>
+      </div>
+      <div class="dcard bull" id="bull">
+        <div class="bh"><b>Who's closest right now</b><span id="bDay"></span></div>
+        <div class="eye" id="bEye"></div>
+        <div class="stand" id="bStand"></div>
+        <div class="yourow" id="bYou"></div>
       </div>
       <div class="dcard dyou">
         <div class="who" id="dYouRow"><div class="av me">H</div><div style="flex:1"><small>Your call</small><b class="big2" id="dYou"></b></div><span class="wbadge" id="dWin"></span></div>
@@ -670,28 +823,28 @@ function updateBtn(){
   const b=document.getElementById('lockBtn');
   if(busy && b.classList.contains('busy')) return;
   if(calls[current]!==null){ b.classList.add('is-locked'); }
-  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked'); }
+  else { b.textContent=`Lock ${fmt(wheelValue())}`; b.classList.remove('is-locked','gone'); }
 }
-// Test shortcut: double-click "Lock" on the first hotel → skip to the last hotel with dummy calls filled in
+// Test shortcut: double-click "Lock" on any hotel but the last → skip to the last hotel with dummy calls filled in
 let lastLockClick=0, lockTimers=[];
 function skipToLast(){
   lockTimers.forEach(clearTimeout); lockTimers=[];
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
-  b.classList.remove('busy'); p.classList.remove('locking','locked','reveal');
+  b.classList.remove('busy','gone'); p.classList.remove('locking','locked','reveal');
   const last=HOTELS.length-1;
   calls=HOTELS.map((h,i)=> i<last ? Math.round(h.now*(0.97+Math.random()*0.08)) : null);
   busy=false; toast('Test mode: skipped to last hotel'); go(last);
 }
 document.getElementById('lockBtn').onclick=()=>{
   const t=Date.now(), dbl=t-lastLockClick<400; lastLockClick=t;
-  if(dbl && current===0){ skipToLast(); return; }
+  if(dbl && current!==HOTELS.length-1){ skipToLast(); return; }
   if(busy || calls[current]!==null) return;
   const v=wheelValue();
   if(v<500){ toast('That seems a bit low 👀'); return; }
   busy=true;
   const b=document.getElementById('lockBtn'), p=document.getElementById('picker');
   setWheel(v,false);                       // snap columns exactly onto the chosen digits
-  b.textContent='Locking your call…'; b.classList.add('busy');
+  b.classList.add('busy','gone');
   p.classList.add('locking');              // shimmer sweeps across the price
   lockTimers.push(setTimeout(()=>{
     calls[current]=v;
@@ -765,7 +918,7 @@ function toList(){
     });
   }));
 }
-function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; stopConfetti(); done.classList.remove('show','p2','p3','res','lost'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
+function closeSummary(){ doneTimers.forEach(clearTimeout); doneTimers=[]; stopConfetti(); document.getElementById('wAmt').classList.remove('shine'); done.classList.remove('show','p2','p3','res','lost'); done.querySelectorAll('.fly').forEach(f=>f.remove()); }
 function reset(){ calls=HOTELS.map(()=>null); closeSummary(); show(0); }
 // ── Call detail (live, simulated "day 3 of 7") ──
 const detail=document.getElementById('detail'), dBody=document.getElementById('dBody');
@@ -778,8 +931,25 @@ function buildLive(mine,day=DAY){
     const series=[h.now]; for(let d=1;d<=day;d++) series.push(Math.round(series[d-1]*(0.94+Math.random()*0.12)/10)*10);
     const cur=series[day], gap=Math.round(20+Math.random()*120);
     const close=cur+(Math.random()<.5?-gap:gap);
-    return {series,cur,you:mine[i],close,name:NAMES[i],day};
+    return {series,cur,you:mine[i],close,name:NAMES[i],day,st:standings(cur,close,NAMES[i],mine[i])};
   });
+}
+// podium (3 closest) + where you stand; also drives the leaderboard so the two always agree
+function standings(cur,close,name,you){
+  const pool=['Ishita','Kabir','Meera','Arun','Rohan','Tara','Sneha','Dev'].filter(n=>n!==name);
+  const o1=Math.abs(close-cur), o2=o1+10+Math.round(Math.random()*20), o3=o2+10+Math.round(Math.random()*25);
+  const sg=()=>Math.random()<.5?-1:1;
+  let ppl=[{name,amt:close,off:o1},{name:pool[0],off:o2},{name:pool[1],off:o3}];
+  ppl.forEach(p=>{ if(p.amt===undefined) p.amt=cur+sg()*p.off; });
+  let rank=null, youOff=null;
+  if(you!==null){
+    youOff=Math.abs(you-cur);
+    ppl.push({name:'You',amt:you,off:youOff,me:true});
+    ppl.sort((a,b)=>a.off-b.off || (a.me?-1:1));
+    rank=ppl.findIndex(p=>p.me)+1;
+    if(rank>3) rank=4+Math.min(250,Math.round((youOff-o3)/10));
+  }
+  return {top:ppl.slice(0,3),rank,youOff};
 }
 function renderDetail(i){
   dSel=i; const h=HOTELS[i], L=live[i], missed=L.you===null;
@@ -787,6 +957,9 @@ function renderDetail(i){
   document.querySelector('.dyou').classList.toggle('won',!!L.won);
   document.querySelector('.dyou').classList.toggle('result',dMode==='result');
   document.getElementById('dAv').parentElement.querySelector('.av').classList.toggle('crown',dMode==='result' && !L.won);
+  document.getElementById('bull').style.display = dMode==='result' ? 'none' : '';
+  document.getElementById('dShare').classList.toggle('on', dMode==='live' && live[i].day===0);   // share only today's calls: friends can still join
+  document.querySelector('.dyou').style.display = dMode==='result' ? '' : 'none';
   if(dMode==='result') return renderResultDetail(i);
   const cd=new Date(now); cd.setDate(now.getDate()-L.day);
   document.getElementById('dDate').textContent=cd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
@@ -806,11 +979,58 @@ function renderDetail(i){
   document.getElementById('dAv').textContent = L.name[0];
   document.getElementById('dClose').textContent = `${fmt(L.close)} by ${L.name}`;
   drawGraph(L);
+  renderBull(L);
   document.getElementById('dStrip').innerHTML=HOTELS.map((h,j)=>`<div class="thumb${j===i?' current':''}" data-j="${j}"><img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'"></div>`).join('');
   document.querySelectorAll('#dStrip .thumb').forEach(t=>t.onclick=()=>{ const j=+t.dataset.j;
     // today's hotels you haven't called yet → go call them instead of showing a graph
     if(dMode==='live' && live[j].day===0 && calls[j]===null){ detail.classList.remove('show'); rhome.classList.remove('show'); setTimeout(()=>go(j),200); }
     else switchDetail(j); });
+}
+const eyeObs=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting && document.getElementById('detail').classList.contains('show')){ e.target.classList.add('play'); eyeObs.unobserve(e.target); } }),{threshold:.45});
+// share today's call — without your price, so friends can't just undercut it
+document.getElementById('dShare').onclick=async()=>{
+  const h=HOTELS[dSel], url=location.origin+location.pathname;
+  const text=`I've made my price call on ${h.name} for ${targetLabel}. Think you can get closer? Calls close at midnight 👀`;
+  try{
+    if(navigator.share){ await navigator.share({title:'Price call',text,url}); return; }
+    await navigator.clipboard.writeText(`${text} ${url}`); toast('Link copied — send it to your friends');
+  }catch(e){ if(e && e.name!=='AbortError') toast('Couldn\'t share right now'); }
+};
+function renderBull(L){
+  const S=L.st, top=S.top, me=top.find(p=>p.me), AV=['#FAC740','#FFDBBF','#D99461'], BD=['#FAC740','#F4C9A8','#D99461'];
+  const ini=p=>p.me?'H':p.name[0];
+  document.getElementById('bDay').textContent=`Day ${Math.max(1,L.day)} of 7`;
+  // bullseye: distance from the centre = how far the call is from today's price
+  const dots=top.map((p,k)=>({p,k,ang:[-80,-150,120][k]}));
+  if(L.you!==null && !me) dots.push({p:{name:'You',off:S.youOff,me:true},k:3,ang:5});
+  const maxOff=Math.max(...dots.map(d=>d.p.off))*1.05||1, cx=130, cy=130;
+  const rad=off=>48+Math.min(1,Math.sqrt(off/maxOff))*(118-48);
+  const rings=[128,103,78,53].map((r,k)=>`<circle class="ring" style="--r:${3-k}" cx="130" cy="130" r="${r}" fill="none" stroke="#BDE8D3" stroke-opacity="${[.35,.55,.8,1][k]}" stroke-width="${[6,6,5,5][k]}"/>`).join('');
+  const pins=dots.map(({p,k,ang})=>{ const r=rad(p.off), a=ang*Math.PI/180;
+    const x=cx+r*Math.cos(a)-14, y=cy+r*Math.sin(a)-14, rk=k<3?k:null;
+    return `<div class="pin" style="--k:${k};--dx:${(cx-14-x).toFixed(1)}px;--dy:${(cy-14-y).toFixed(1)}px;left:calc(50% - 130px + ${x}px);top:${y}px;background:${p.me?'#99EBD1':AV[k]}">${ini(p)}${rk!==null?`<i style="background:${BD[rk]}">${rk+1}</i>`:''}${p.me?'<em>You</em>':''}</div>`; }).join('');
+  const eye=document.getElementById('bEye'); eye.classList.remove('play');
+  eyeObs.unobserve(eye); requestAnimationFrame(()=>eyeObs.observe(eye));   // re-observing replays it if it's already on screen
+  document.getElementById('bEye').innerHTML=`<svg width="260" height="260" viewBox="0 0 260 260">${rings}
+      <g class="core"><circle cx="130" cy="130" r="38" fill="#0F8A63" fill-opacity=".12"/><circle cx="130" cy="130" r="30" fill="#0F8A63"/></g></svg>
+    <div class="ctr"><small>TODAY</small><b>${fmt(L.cur)}</b></div>${pins}`;
+  // standings
+  const [a,b,c]=top;
+  const nm=p=>p.me?'You':p.name;
+  let gap='';
+  if(S.rank && S.rank>4) gap=`<div class="gapln"><i>•••</i>${S.rank-4} player${S.rank-4>1?'s':''} between you and the podium<i>•••</i></div>`;
+  document.getElementById('bStand').innerHTML=`
+    <div class="lead"><div class="ava" ${a.me?'style="background:#99EBD1"':''}>${ini(a)}</div>
+      <div class="lt"><b>${a.me?"You're leading":a.name+' is leading'}</b><small>Called ${fmt(a.amt)}</small></div>
+      <div class="la"><b>${fmt(a.off)}</b><small>away</small></div></div>
+    <div class="runs">${[b,c].map((p,k)=>`<div class="run${k?' r3':''}"><div class="ava" style="background:${p.me?'#99EBD1':AV[k+1]}">${ini(p)}</div>
+      <div style="min-width:0"><b>${nm(p)}</b><small>${fmt(p.off)} away</small></div></div>`).join('')}</div>${gap}`;
+  const y=document.getElementById('bYou');
+  y.classList.toggle('missed',L.you===null);
+  y.innerHTML = L.you===null
+    ? `<div class="ava" style="background:#E5E7EB">H</div><div class="yt"><b>You missed this call</b><small>Not on the leaderboard</small></div><button id="bLb">Leaderboard</button>`
+    : `<div class="ava">H</div><div class="yt"><b>You · ${fmt(L.you)}</b><small>${fmt(S.youOff)} away · Rank #${S.rank}</small></div><button id="bLb">Leaderboard</button>`;
+  document.getElementById('bLb').onclick=()=>openLeaderboard();
 }
 function drawGraph(L){
   const x0=18,x1=345, X=d=>x0+(x1-x0)*d/7, res=dMode==='result', DAYS=L.series.length-1;
@@ -841,7 +1061,16 @@ function drawGraph(L){
     ${res?'':`<text x="${tx}" y="${LB}" text-anchor="${DAYS===0?'start':'middle'}" font-size="11" font-weight="600" fill="#111827">Today</text>`}
     <text x="${x1}" y="${LB}" text-anchor="end" font-size="11" font-weight="600" fill="#128A5E">${res?'Final · '+dm(new Date(RR.date.getTime()+7*864e5)):dm(new Date(now.getFullYear(),now.getMonth(),now.getDate()-L.day+7))}</text>`;
 }
-function openDetail(i,mine=calls,day=DAY){ buildLive(mine,day); renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
+// live "calls placed today" counter ticks up while the home is open
+setInterval(()=>{ const e=document.getElementById('rLiveN'); if(!e) return;
+  const v=+e.textContent.replace(/,/g,'')+1+Math.floor(Math.random()*3); e.textContent=v.toLocaleString('en-IN');
+  e.animate([{color:'#0F8A63'},{color:'inherit'}],{duration:700}); },2600);
+let TL=null;   // today's standings, rebuilt only when your calls change
+function todayLive(){ const key=calls.join(); if(!TL||TL.key!==key){ buildLive(calls,0); TL={key,live}; } return TL.live; }
+const PLAYERS=287;   // players in each hotel's leaderboard (286 others + you)
+function openDetail(i,mine=calls,day=DAY){
+  if(day===0 && mine===calls){ live=todayLive(); dMode='live'; } else buildLive(mine,day);
+  renderDetail(i); void detail.offsetWidth; detail.classList.add('show'); }
 function switchDetail(i){
   if(i===dSel||dBody.classList.contains('out')) return;
   dBody.classList.remove('in'); dBody.classList.add('out');
@@ -862,7 +1091,17 @@ function openLeaderboard(){
   const h=HOTELS[dSel], L=live[dSel], n=286;
   const best=Math.min(Math.abs(L.close-L.cur), L.you===null?Infinity:Math.abs(L.you-L.cur));
   const players=[{name:`${L.name} ${LAST[13]}.`,amt:L.close}];
-  for(let k=1;k<n;k++){
+  if(L.st){
+    const S=L.st, ahead=S.rank?S.rank-1:0, floor=S.top[2].off;
+    players.length=0;
+    S.top.filter(p=>!p.me).forEach((p,k)=>players.push({name:`${p.name} ${LAST[(k*5+13)%LAST.length]}.`,amt:p.amt}));
+    const mid=Math.max(0,ahead-S.top.filter(p=>!p.me).length), hiOff=S.youOff??floor;
+    for(let k=0;k<n-S.top.filter(p=>!p.me).length;k++){
+      const off = k<mid ? floor+1+Math.round((hiOff-floor-2)*(k+1)/(mid+1)) : Math.max(hiOff,floor)+5+Math.round(Math.abs((Math.random()+Math.random()+Math.random()-1.5))*L.cur*.1);
+      players.push({name:`${FIRST[(k+5)%FIRST.length]} ${LAST[Math.floor(k/FIRST.length)%LAST.length]}.`,amt:L.cur+(Math.random()<.5?-1:1)*off});
+    }
+  }
+  else for(let k=1;k<n;k++){
     const spread=(Math.random()+Math.random()+Math.random()-1.5)*0.16;    // rough bell curve around today's price
     let amt=Math.round(L.cur*(1+spread)/10)*10;
     if(Math.abs(amt-L.cur)<=best) amt=L.cur+(Math.random()<.5?-1:1)*(best+10+Math.round(Math.random()*40));
@@ -906,7 +1145,17 @@ let rTab='today';
   const POS=[[0,12,8],[37,0,-6],[16,43,-4],[46,43,6]];
   document.getElementById('rBanPh').innerHTML=HOTELS.map((h,i)=>`<img src="${h.img}" alt="" style="left:${POS[i][0]}px;top:${POS[i][1]}px;transform:rotate(${POS[i][2]}deg);z-index:${i}" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('');
 })();
+// bottom nav: Home / Bookings are placeholder pages, Vibes is the Price calls home
+document.querySelectorAll('#bNav button').forEach(b=>b.onclick=()=>{
+  const t=b.dataset.t, pg=document.getElementById('nPage');
+  document.querySelectorAll('#bNav button').forEach(x=>x.classList.toggle('on',x===b));
+  pg.textContent = t==='home' ? 'Home' : 'Bookings';
+  pg.classList.toggle('on',t!=='vibes');
+});
 function openReturnHome(tab){
+  if(calls.every(c=>c!==null)){ todayLive(); sessionStorage.setItem('pcHome',JSON.stringify({calls,TL})); }
+  document.getElementById('nPage').classList.remove('on');
+  document.querySelectorAll('#bNav button').forEach(x=>x.classList.toggle('on',x.dataset.t==='vibes'));
   if(busy) return;
   rTab=tab||'today'; renderReturnHome(false);
   void rhome.offsetWidth; rhome.classList.add('show');
@@ -916,33 +1165,62 @@ function renderReturnHome(animate){
   document.getElementById('tabYest').classList.toggle('on',rTab==='yest');
   const img=h=>`<img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`;
   const pill=c=>c!==null?`<span class="pill called">${PILL_LOCK}${fmt(c)}</span>`:'';
+  if(rTab!=='today'){
+    rFoot.innerHTML='';
+    rList.innerHTML=[1,2,3,4,5].map((n,k)=>dayCard(n,k)).join('')+
+      `<button class="rseeall" id="rPastAll" style="--k:5">See all<svg width="14" height="14" viewBox="0 0 256 256"><path d="M96 48l80 80-80 80" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    rList.querySelectorAll('.ac').forEach(el=>el.onclick=()=>openDay(+el.dataset.n));
+    document.getElementById('rPastAll').onclick=openAllCalls;
+    if(animate){ rList.scrollTop=0; rList.classList.remove('swap'); void rList.offsetWidth; rList.classList.add('swap'); }
+    return;
+  }
   let rows;
   if(rTab==='today'){
-    rows=HOTELS.map((h,i)=>({i,h,sub:`Today ${fmt(h.now)}`,call:calls[i],miss:false}));
+    const done=calls.every(c=>c!==null), TLv=done?todayLive():null;
+    rows=HOTELS.map((h,i)=>{ const rk=done?TLv[i].st.rank:null;
+      return {i,h,sub: rk ? `<span class="tp">Today ${fmt(h.now)} · </span><span class="rk${rk<=3?' top':''}">${rk<=3?'🔥 ':''}<span class="rkw">Rank </span>#${rk}</span>` : `Today ${fmt(h.now)}`,call:calls[i],miss:false}; });
   } else {
     const res=new Date(now); res.setDate(now.getDate()+6);
     rows=HOTELS.map((h,i)=>({i,h,sub:`Now ${fmt(YEST[i].now)} · Result ${dm(res)}`,call:YEST[i].call,miss:YEST[i].call===null}))
                .sort((a,b)=>a.miss-b.miss);              // called first, missed last
   }
-  rList.innerHTML=rows.map((r,k)=>`<div class="rc${r.miss?' miss':''}" data-i="${r.i}" style="--k:${k}">${img(r.h)}
+  rList.innerHTML=`<div class="rbox">`+rows.map((r,k)=>`<div class="rc${r.miss?' miss':''}" data-i="${r.i}" style="--k:${k}">${img(r.h)}
       <div class="ri"><b>${r.h.name}</b><small>${r.sub}</small></div>
-      ${r.miss?'<span class="pill missed">Missed</span>':pill(r.call)}</div>`).join('');
+      ${r.miss?'<span class="pill missed">Missed</span>':r.call===null?'<span class="pill todo">Call now</span>':pill(r.call)}</div>`).join('')+`<div class="rbfoot" id="rbFoot" style="--k:${rows.length}"></div></div>`;
   rList.querySelectorAll('.rc').forEach(el=>el.onclick=()=>{
     const i=+el.dataset.i;
     if(rTab==='today'){ if(calls[i]!==null) openDetail(i,calls,0); else backToGame(i); }
     else openDetail(i,YEST.map(y=>y.call),1);
   });
-  const left=calls.filter(c=>c===null).length;
+  const left=calls.filter(c=>c===null).length, bf=document.getElementById('rbFoot');
+  rFoot.innerHTML='';
   if(rTab==='today' && left>0){
-    rFoot.innerHTML=`<div class="countdown">Only <b class="rcd"></b> left</div>
+    bf.innerHTML=`<div class="countdown">Only <b class="rcd"></b> left</div>
       <button class="btn" id="rCallBtn">Call ${left} hotel${left===1?'':'s'}</button>`;
-    document.getElementById('rCallBtn').onclick=()=>backToGame(calls.findIndex(c=>c===null));
+    // single tap → go call the next hotel; double tap (test) → fill every call with a dummy and show the filled home
+    let tapT=null;
+    document.getElementById('rCallBtn').onclick=()=>{
+      if(tapT){ clearTimeout(tapT); tapT=null; fillTestCalls(); return; }
+      tapT=setTimeout(()=>{ tapT=null; backToGame(calls.findIndex(c=>c===null)); },280);
+    };
     tick();
   } else {
     const days=rTab==='today'?7:6;
-    rFoot.innerHTML=`<p>${days} more days for results!</p>`;
+    if(rTab==='today'){
+      const called=1180+Math.floor((Date.now()/60000)%400);   // drifts up through the day
+      bf.innerHTML=`<div class="rlive"><i></i><span><b id="rLiveN">${called.toLocaleString('en-IN')}</b> calls placed today</span></div>`;
+    } else bf.innerHTML=`<p>${days} more days for results!</p>`;
   }
+  clearTimeout(window.__priceT); rList.classList.remove('priced');
+  if(rTab==='today' && calls.every(c=>c!==null)) window.__priceT=setTimeout(()=>rList.classList.add('priced'),2000);
   if(animate){ rList.classList.remove('swap'); void rList.offsetWidth; rList.classList.add('swap'); }
+}
+function fillTestCalls(){
+  calls=calls.map((c,i)=>c!==null?c:Math.round(HOTELS[i].now*(0.97+Math.random()*0.08)));
+  renderStrip(); show(current);
+  todayLive(); sessionStorage.setItem('pcHome',JSON.stringify({calls,TL}));
+  toast('Test mode: all hotels called');
+  renderReturnHome(true);
 }
 function backToGame(i){
   rhome.classList.remove('show');
@@ -951,7 +1229,6 @@ function backToGame(i){
 // detail screen for a past call that isn't part of today's game state
 document.getElementById('tabToday').onclick=()=>{ if(rTab!=='today'){ rTab='today'; renderReturnHome(true); } };
 document.getElementById('tabYest').onclick=()=>{ if(rTab!=='yest'){ rTab='yest'; renderReturnHome(true); } };
-document.getElementById('rSeeAll').onclick=openAllCalls;
 // ── All calls: one card per day, newest first ──
 const allc=document.getElementById('allc');
 // days ago → calls locked that day; days 7+ have results (older ones: best you got, no win)
@@ -962,30 +1239,31 @@ function openAllCalls(){
   document.getElementById('aList').scrollTop=0;
   void allc.offsetWidth; allc.classList.add('show');
 }
-function renderAllCalls(animate){
-  const card=(n,k)=>{
+// your best rank across a past day's calls (fixed so the demo is stable); null = missed every hotel
+const DAY_RANK={1:4,2:1,3:12,4:2,5:1,6:27};
+function dayCard(n,k){
     const d=new Date(now); d.setDate(now.getDate()-n);
     const made = n===0 ? calls.filter(c=>c!==null).length : PAST[n];
     const left=7-n, res=n>=7, won=n===7;
     const imgs=HOTELS.map((_,j)=>HOTELS[(j+n)%HOTELS.length].img);
     const title = n===0?'Today':n===1?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
-    const sub = !res ? `${made}/${HOTELS.length} called · Result in ${left} day${left===1?'':'s'}`
+    const rk=DAY_RANK[n], ongoingPast=n>=1&&n<=6, hot=ongoingPast&&rk===1;
+    const sub = ongoingPast ? (hot?`You're the closest<br>`:'')+`Result in ${left} day${left===1?'':'s'}`
+              : !res ? `${made}/${HOTELS.length} called · Result in ${left} day${left===1?'':'s'}`
               : won ? `${made}/${HOTELS.length} called · Closest by ${fmt(Math.abs(RES[WON].you-RES[WON].final))}`
               : `${made}/${HOTELS.length} called · Closest by ${fmt(OLD_BEST[n])}`;
-    const pill = won ? `<span class="pill won">🏆 Won ${fmt(PRIZE)}</span>`
+    const pill = ongoingPast ? (rk==null ? `<span class="pill missed">Missed</span>`
+                               : rk===1 ? `<span class="pill lead">🏆 Leading</span>`
+                               : rk<=3 ? `<span class="pill podium">🔥 Rank #${rk}</span>`
+                               : `<span class="pill rank">Rank #${rk}</span>`)
+               : won ? `<span class="pill won">🏆 Won ${fmt(PRIZE)}</span>`
                : res ? `<span class="pill missed">No win</span>`
                : made===HOTELS.length ? `<span class="pill called">${PILL_LOCK}All called</span>`
                : `<span class="pill missed">${HOTELS.length-made} missed</span>`;
-    return `<div class="ac" data-n="${n}" style="--k:${k}"><div class="g4">${imgs.map(u=>`<img src="${u}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('')}</div>
+    return `<div class="ac${hot?' hot':''}" data-n="${n}" style="--k:${k}"><div class="g4">${imgs.map(u=>`<img src="${u}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">`).join('')}</div>
       <div class="ai"><b>${title}</b><small>${sub}</small></div>${pill}</div>`;
-  };
-  const days = aTab==='ongoing' ? [0,1,2,3,4,5,6] : [7,8,9];
-  document.getElementById('aList').innerHTML=days.map(card).join('');
-  document.getElementById('aOn').classList.toggle('on',aTab==='ongoing');
-  document.getElementById('aRes').classList.toggle('on',aTab==='results');
-  document.getElementById('aSub').textContent=`${PAST.length} days played`;
-  document.querySelectorAll('#aList .ac').forEach(el=>el.onclick=()=>{
-    const n=+el.dataset.n;
+}
+function openDay(n){
     if(n===0){
       // today: jump straight to price entry on the first hotel not yet called; if all are called, show today's call detail
       const miss=calls.findIndex(c=>c===null);
@@ -999,7 +1277,15 @@ function renderAllCalls(animate){
       const k=PAST[n], mine=HOTELS.map((h,i)=>i<k?Math.round(h.now*(0.97+((i*7+n)%6)/100)/10)*10:null);
       openDetail(0,mine,n);
     }
-  });
+}
+function renderAllCalls(animate){
+  const card=dayCard;
+  const days = aTab==='ongoing' ? [0,1,2,3,4,5,6] : [7,8,9];
+  document.getElementById('aList').innerHTML=days.map(card).join('');
+  document.getElementById('aOn').classList.toggle('on',aTab==='ongoing');
+  document.getElementById('aRes').classList.toggle('on',aTab==='results');
+  document.getElementById('aSub').textContent=`${PAST.length} days played`;
+  document.querySelectorAll('#aList .ac').forEach(el=>el.onclick=()=>openDay(+el.dataset.n));
   if(animate){ const l=document.getElementById('aList'); l.scrollTop=0; l.classList.remove('swap'); void l.offsetWidth; l.classList.add('swap'); }
 }
 document.getElementById('aOn').onclick=()=>{ if(aTab!=='ongoing'){ aTab='ongoing'; renderAllCalls(true); } };
@@ -1071,6 +1357,7 @@ function openResults(round=WIN_ROUND){
     const resDay=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','').replace(/^(\w+)/,'$1,');
     document.getElementById('wLbl').textContent='You won!';
     document.getElementById('wAmt').textContent=fmt(PRIZE);
+    document.getElementById('wSub').innerHTML=`<svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><rect x="32" y="64" width="192" height="144" rx="16"/><path d="M32 104h192M168 152h16"/></svg>Added to your wallet`;
     document.getElementById('wCard').innerHTML=`${imgTag(h).replace('tile-img','')}
       <div class="wi"><b>${h.name}</b><small>${h.loc.split(',')[0]} · ${resDay}</small>
         <div class="wn"><div><small>Final price</small><b>${fmt(r.final)}</b></div><div><small>Your call</small><b class="g">${fmt(r.you)}</b></div></div></div>`;
@@ -1082,19 +1369,23 @@ function openResults(round=WIN_ROUND){
     document.getElementById('wAmt').textContent=`${fmt(best.off)} off`;
     document.getElementById('wSub').textContent=`Your closest call was for ${HOTELS[best.i].name}`;
   }
-  document.getElementById('wOther').innerHTML=`<h3>${won?'Other winners':'Winners'}</h3>`+HOTELS.map((h,i)=>i===RR.won?'':`<div class="rc">
+  document.getElementById('wOther').innerHTML=`<h3>${won?'Other winners':'Winners'}</h3><div class="wlist">`+HOTELS.map((h,i)=>i===RR.won?'':`<div class="wrow">
       <img src="${h.img}" alt="" onerror="this.onerror=null;this.src='${FALLBACK}'">
-      <div class="ri"><b>${h.name}</b><small>${R[i].name} · Final ${fmt(R[i].final)}</small></div>
-      <span class="pill called">${PILL_LOCK}${fmt(R[i].close)}</span></div>`).join('');
+      <div class="wl"><b>${h.name}</b><small>Final ${fmt(R[i].final)}</small></div>
+      <div class="wr"><b>${fmt(R[i].close)}</b><small>${R[i].name}'s call</small></div></div>`).join('')+'</div>';
   document.getElementById('toast').classList.remove('show');
   orbit.style.display=''; orbit.classList.remove('spin');
   void done.offsetWidth; done.classList.add('show');
   // same collage as the end of a round: pop in → spin → shrink away into the win card
   doneTimers.push(setTimeout(()=>orbit.classList.add('spin'),850));
-  doneTimers.push(setTimeout(()=>{ orbit.classList.remove('spin'); done.classList.add('p3'); if(won) startConfetti(); },850+1200+250));
+  doneTimers.push(setTimeout(()=>{ orbit.classList.remove('spin'); done.classList.add('p3'); if(won){ startConfetti(); doneTimers.push(setTimeout(()=>document.getElementById('wAmt').classList.add('shine'),2000)); } },850+1200+250));
 }
 document.getElementById('rReveal').onclick=()=>openResults();
+// TEST hook: tapping the photo collage in the banner plays the no-win round (others won every hotel)
+document.getElementById('rBanPh').style.cursor='pointer';
+document.getElementById('rBanPh').onclick=()=>openResults(lostRound(8));
 document.getElementById('wClose').onclick=closeSummary;
+document.getElementById('wWallet').onclick=()=>toast('Wallet — coming soon');
 document.getElementById('wDetails').onclick=()=>{
   buildResult(RR); renderDetail(RR.won>=0?RR.won:RR.best); void detail.offsetWidth; detail.classList.add('show');
   setTimeout(closeSummary,600);
@@ -1185,6 +1476,17 @@ document.getElementById('fBack').onclick=()=>faq.classList.remove('show');
   view.addEventListener('pointerup',end); view.addEventListener('pointercancel',end);
   document.addEventListener('keydown',e=>{ if(ob.style.display==='none') return;
     if(e.key==='ArrowRight') set(k+1); if(e.key==='ArrowLeft') set(k-1); });
+})();
+// Testing aid: once every hotel is called, a refresh lands back on the Price calls home with the same calls and ranks.
+// Open the page with ?fresh to start over from onboarding.
+(()=>{
+  if(/[?&]fresh\b/.test(location.search)){ sessionStorage.removeItem('pcHome'); history.replaceState(null,'',location.pathname); return; }
+  let st=null; try{ st=JSON.parse(sessionStorage.getItem('pcHome')); }catch(e){}
+  if(!st || !Array.isArray(st.calls) || st.calls.length!==HOTELS.length || st.calls.some(c=>c===null)) return;
+  calls=st.calls; TL=st.TL;
+  const ob=document.getElementById('ob'); ob.style.display='none';
+  show(HOTELS.length-1); renderStrip();
+  openReturnHome('today');
 })();
 </script>
 </body>
